@@ -6,7 +6,7 @@ description: The matching rules that map identifiers in code and prose to indexe
 quickinfo resolves each identifier in a Python snippet against the index,
 using the snippet's own imports and bindings. The examples on this page use
 real symbols from the Python standard library, so every rule is live: hover
-the underlined names.
+a name that carries the cue.
 
 ## Exact dotted ids
 

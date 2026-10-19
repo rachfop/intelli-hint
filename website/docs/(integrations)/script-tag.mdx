@@ -65,10 +65,10 @@ Path("out.json").write_text(dumps({"ok": True}))
 
 ## Colors
 
-The tooltip takes its colors from CSS variables that default to the host
-theme's palette on Docusaurus, MkDocs Material, Furo, and Blume, with a
-light fallback everywhere else. Set them on `body` to match any other
-theme:
+The tooltip and the hover cue take their colors from CSS variables that
+default to the host theme's palette on Docusaurus, MkDocs Material, Furo,
+and Blume, with a light fallback everywhere else. Set them on `body` to
+match any other theme:
 
 ```css
 body {
@@ -79,6 +79,13 @@ body {
   --quickinfo-link: #0969da;
   --quickinfo-highlight: #fff8c5;
   --quickinfo-code-bg: #f6f8fa;
-  --quickinfo-underline: #8c959f;
+  --quickinfo-underline: #0969da;
+  --quickinfo-wash: color-mix(in srgb, #0969da 14%, transparent);
 }
 ```
+
+`--quickinfo-underline` colors the dotted underline on a mention and
+`--quickinfo-wash` fills the faint wash behind it. Both inherit the
+theme's link color, the palette readers already read as interactive; a
+muted grey reads as decoration. Keep a wash on the cue when you restyle
+it, because the wash is what separates a mention from a plain link.

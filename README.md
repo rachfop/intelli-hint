@@ -2,13 +2,19 @@
 
 In an editor, hovering a symbol shows its signature and documentation,
 which the language server provides through the Language Server Protocol
-(LSP). quickinfo brings that hover to your API docs. Code blocks, inline
-code, and links that reference a documented symbol get a dotted underline.
-Hover one and a tooltip shows the symbol's kind, full name, signature,
-docstring summary, and a link to its reference page, and every other mention
-of the symbol on the page lights up. Readers can scan an API without leaving
-the page they're on. Keyboard focus opens the same tooltip, and Escape
-closes it.
+(LSP). quickinfo brings that hover to your API docs. Any mention of a
+documented symbol, in prose, inline code, a code block, or a link, opens a
+tooltip with the symbol's kind, full name, signature, docstring summary,
+and a link to its reference page, and every other mention of the symbol on
+the page lights up. Readers can scan an API without leaving the page
+they're on. Keyboard focus opens the same tooltip, and Escape closes it.
+
+A mention that opens a tooltip carries the same cue everywhere: a dotted
+underline, a faint wash of the theme's link color behind the token, and a
+help cursor. The wash separates a mention from a plain link, which
+navigates. Prose and inline code show the cue at rest. Inside a code block
+it appears when the pointer enters the block, so the sample reads as the
+source you'd paste into an editor until you look closely.
 
 quickinfo works with Docusaurus, Astro and Blume, Sphinx, MkDocs, and any
 other static site generator.
