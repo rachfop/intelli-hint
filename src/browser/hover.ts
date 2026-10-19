@@ -285,8 +285,8 @@ function inTooltip(target: Node | null): boolean {
 }
 
 function onMouseOver(e: MouseEvent): void {
-  // Touch screens synthesize mouseover on tap; the underline affordance
-  // is hidden there, so the tooltip should not appear either.
+  // Touch screens synthesize mouseover on tap; the cue is hidden there,
+  // so the tooltip should not appear either.
   if (!hoverCapable) return;
   // The pointer entered the tooltip: it's being interacted with, not
   // abandoned. Never treat tooltip contents as a fresh symbol hover.

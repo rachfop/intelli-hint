@@ -1,16 +1,43 @@
 /**
  * Styles for quickinfo hovers (see browser/hover.ts).
  *
- * Hoverable identifiers get a dashed underline in the accent color;
- * hovering highlights every instance of the same symbol on the page and
- * opens an IDE-style tooltip with the signature and docstring summary.
+ * Hovering a mention highlights every instance of the same symbol on the
+ * page and opens an IDE-style tooltip with the signature and docstring
+ * summary.
  *
- * The underline is the affordance: it must predict, before the hover,
- * which mentions open a card. That makes visibility the requirement. A
- * muted grey reads as decoration, and on sites whose links are
- * solid-underlined the dashed style is the only visible difference
- * between "hover me" and "click me", so the default color is the accent
- * the tooltip itself uses.
+ * The affordance: every mention that opens a card carries one cue, and the
+ * cue is the same in prose, inline code, links, and code blocks. A dotted
+ * underline in the theme's link color, a faint wash of that color behind
+ * the mention, and `cursor: help`.
+ *
+ * The cue answers one question at a glance: does hovering this open a
+ * card, or follow a link? An underline alone cannot answer it, because
+ * link styling belongs to the host theme. MAX underlines its links in the
+ * same color the cue uses; Blume draws them dotted, the exact shape the
+ * cue wears. The wash is the channel no link uses, so it separates "opens
+ * a card" from "navigates" whatever the theme does with its links. The
+ * dotted shape keeps the "hover me for a definition" reading that
+ * `<abbr title>` established, and the cursor restates the promise at the
+ * moment the reader hovers.
+ *
+ * The color is the theme's link color, the palette readers already read as
+ * interactive. A muted grey reads as decoration, and the surrounding text
+ * color disappears into the text.
+ *
+ * Density decides when the cue appears, not what it looks like:
+ *
+ * - Prose and inline code show it at rest. A mention there is one word
+ *   among many, so the cue is the only thing marking it.
+ * - Code blocks show it once the pointer enters the block (`pre:hover`),
+ *   or once keyboard focus lands inside one. A code block is dense with
+ *   identifiers, and a permanent underline under every annotated token
+ *   turns the sample into a page of dashes and stops it reading as the
+ *   source a reader would paste into an editor. Entering the block is the
+ *   reader's own signal that they are scanning the code, and the cue
+ *   appears on every mention in the block at once, before the pointer
+ *   settles on one, so it still arrives before the hover that opens the
+ *   card. The `pre` selector holds for highlighted and unhighlighted
+ *   blocks alike: Sphinx, MkDocs, Prism, and Shiki all wrap code in it.
  *
  * Colors come from the `--quickinfo-*` variables below, which default to
  * the host theme's own palette: Docusaurus (`--ifm-*`), MkDocs Material
@@ -41,6 +68,10 @@
     --ifm-link-color,
     var(--md-typeset-a-color, var(--color-link, var(--blume-accent, #02a17e)))
   );
+  /* The wash behind a mention: the cue's own color at low alpha, so it
+   * follows the theme into its dark palette. A browser without
+   * `color-mix()` drops the declaration and keeps the underline. */
+  --quickinfo-wash: color-mix(in srgb, var(--quickinfo-underline) 14%, transparent);
   --quickinfo-muted: var(
     --ifm-color-emphasis-600,
     var(
@@ -76,21 +107,51 @@
   );
 }
 
-/* The underline affordance only makes sense where a pointer can hover; on
- * touch devices the annotation stays inert. */
+/* The cue only makes sense where a pointer can hover; on touch devices the
+ * annotation stays inert. */
 @media (hover: hover) {
+  /* The paint is flagged because highlighter CSS fights it: Shiki's
+   * dual-theme stylesheet sets `text-decoration` and clears backgrounds on
+   * every token span from its own variables, and the dark variant is
+   * scoped as `:root[data-theme=dark] .prose :where(pre.astro-code span)`,
+   * which outranks a bare attribute selector. Without the flag the cue
+   * vanishes inside every dark-mode code block on Astro and Blume sites.
+   * Sites recolor the cue through `--quickinfo-underline`. */
   [data-api-id] {
-    text-decoration: underline dashed;
-    text-decoration-color: var(--quickinfo-underline);
-    text-decoration-thickness: 1.5px;
-    text-underline-offset: 3px;
+    text-decoration-line: underline !important;
+    text-decoration-style: dotted !important;
+    text-decoration-color: var(--quickinfo-underline) !important;
+    text-decoration-thickness: 1.5px !important;
+    text-underline-offset: 0.15em;
     text-decoration-skip-ink: none;
+    background-color: var(--quickinfo-wash) !important;
+    border-radius: 3px;
+    cursor: help;
+  }
+
+  /* Code blocks: the cue waits for the pointer to enter the block, or for
+   * focus to land inside it. See the note at the top of this file. */
+  pre [data-api-id] {
+    text-decoration-line: none !important;
+    background-color: transparent !important;
+  }
+
+  pre:hover [data-api-id],
+  pre:focus-within [data-api-id],
+  [data-api-id]:focus-visible,
+  a:focus-visible [data-api-id] {
+    text-decoration-line: underline !important;
+    background-color: var(--quickinfo-wash) !important;
   }
 }
 
-.quickinfo-hl {
-  background: var(--quickinfo-highlight);
-  border-radius: 2px;
+/* Every mention of the symbol the card describes. It paints over the
+ * cue's wash, so it carries the same weight as the cue rules above and
+ * wins on document order inside a code block. */
+[data-api-id].quickinfo-hl,
+pre [data-api-id].quickinfo-hl {
+  background-color: var(--quickinfo-highlight) !important;
+  border-radius: 3px;
 }
 
 .quickinfo-tooltip {
@@ -189,9 +250,11 @@
   color: var(--quickinfo-link);
 }
 
-/* Tooltips should never be reachable by the underline affordance rules. */
+/* Tooltips should never be reachable by the cue rules: nothing inside the
+ * card opens another card. */
 @media (hover: hover) {
   .quickinfo-tooltip [data-api-id] {
-    text-decoration: none;
+    text-decoration-line: none;
+    cursor: auto;
   }
 }
