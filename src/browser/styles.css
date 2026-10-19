@@ -69,9 +69,10 @@
     var(--md-typeset-a-color, var(--color-link, var(--blume-accent, #02a17e)))
   );
   /* The wash behind a mention: the cue's own color at low alpha, so it
-   * follows the theme into its dark palette. A browser without
-   * `color-mix()` drops the declaration and keeps the underline. */
-  --quickinfo-wash: color-mix(in srgb, var(--quickinfo-underline) 14%, transparent);
+   * follows the theme into its dark palette. The neutral grey covers
+   * browsers without `color-mix()`; the `@supports` block below upgrades
+   * it to the theme color where it is available. */
+  --quickinfo-wash: rgba(128, 128, 128, 0.14);
   --quickinfo-muted: var(
     --ifm-color-emphasis-600,
     var(
@@ -107,6 +108,12 @@
   );
 }
 
+@supports (background-color: color-mix(in srgb, red 10%, transparent)) {
+  :where(body) {
+    --quickinfo-wash: color-mix(in srgb, var(--quickinfo-underline) 14%, transparent);
+  }
+}
+
 /* The cue only makes sense where a pointer can hover; on touch devices the
  * annotation stays inert. */
 @media (hover: hover) {
@@ -116,8 +123,12 @@
    * scoped as `:root[data-theme=dark] .prose :where(pre.astro-code span)`,
    * which outranks a bare attribute selector. Without the flag the cue
    * vanishes inside every dark-mode code block on Astro and Blume sites.
-   * Sites recolor the cue through `--quickinfo-underline`. */
-  [data-api-id] {
+   * Sites recolor the cue through `--quickinfo-underline`.
+   *
+   * The `:not()` keeps the rule off tokens inside `pre`, so a highlighter's
+   * own token decoration (a deprecated token's strikethrough, say) survives
+   * in code blocks at rest. */
+  [data-api-id]:not(pre [data-api-id]) {
     text-decoration-line: underline !important;
     text-decoration-style: dotted !important;
     text-decoration-color: var(--quickinfo-underline) !important;
@@ -130,10 +141,10 @@
   }
 
   /* Code blocks: the cue waits for the pointer to enter the block, or for
-   * focus to land inside it. See the note at the top of this file. */
+   * focus to land inside it. The tokens still read as source at rest, but
+   * the cursor promises the hover. See the note at the top of this file. */
   pre [data-api-id] {
-    text-decoration-line: none !important;
-    background-color: transparent !important;
+    cursor: help;
   }
 
   pre:hover [data-api-id],
@@ -142,6 +153,7 @@
   a:focus-visible [data-api-id] {
     text-decoration-line: underline !important;
     background-color: var(--quickinfo-wash) !important;
+    border-radius: 3px;
   }
 }
 

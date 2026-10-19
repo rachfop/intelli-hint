@@ -144,6 +144,18 @@ for (const site of SITES) {
   await page.keyboard.press('Escape');
   check('Escape dismisses', (await page.$('.quickinfo-tooltip')) === null);
 
+  // A host stylesheet that decorates a token itself (a deprecated API's
+  // strikethrough) must survive at rest; entering the block hands the
+  // decoration to the cue.
+  const struck = 'pre [data-api-id="toyapi.driver.Device.id"]';
+  await page.mouse.move(0, 0);
+  await page.addStyleTag({ content: `${struck} { text-decoration: line-through; }` });
+  const atRest = await page.$eval(struck, (el) => getComputedStyle(el).textDecorationLine);
+  check('host token decoration survives at rest', atRest.includes('line-through'), atRest);
+  await page.locator('pre').first().hover();
+  const onHover = await page.$eval(struck, (el) => getComputedStyle(el).textDecorationLine);
+  check('the cue takes over inside the block', onHover.includes('underline'), onHover);
+
   await page.mouse.move(0, 0);
   await page
     .locator(
