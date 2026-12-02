@@ -258,11 +258,12 @@ for (const site of SITES) {
 
   // Each case below gets a fresh page, so no tooltip, focus, or cached
   // info JSON carries over from the case before it.
-  const open = async (route) => {
+  const open = async (route, initScript) => {
     const p = await browser.newPage({ viewport: { width: 1200, height: 900 } });
     p.problems = [];
     p.on('pageerror', (e) => p.problems.push(String(e)));
     if (route) await p.route('**/info.json*', route);
+    if (initScript) await p.addInitScript(initScript);
     await p.goto(`${base}/index.html`);
     await p.waitForSelector('#here code[data-quick-ref-id]', { state: 'attached', timeout: 10000 });
     return p;
@@ -416,22 +417,49 @@ for (const site of SITES) {
 
   console.log('\n== hover capability');
   {
-    const p = await open();
-    const cdp = await p.context().newCDPSession(p);
-    // Touch emulation flips `(hover: hover)` to false at runtime.
-    await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
+    // The runtime's `(hover: hover)` query under the test's control. CDP
+    // touch emulation turns hover off, but what the query reports once
+    // emulation ends depends on the machine's pointer devices: a headless
+    // Linux runner has none.
+    const p = await open(undefined, () => {
+      const real = window.matchMedia.bind(window);
+      const listeners = [];
+      const query = {
+        matches: true,
+        media: '(hover: hover)',
+        addEventListener: (_type, fn) => listeners.push(fn),
+        removeEventListener() {},
+        addListener: (fn) => listeners.push(fn),
+        removeListener() {},
+      };
+      window.__setHover = (matches) => {
+        query.matches = matches;
+        for (const fn of listeners) fn({ matches });
+      };
+      window.matchMedia = (media) => (media === '(hover: hover)' ? query : real(media));
+    });
+    await hoverAndSettle(p, '#here code');
+    check('a hovering pointer opens the tooltip', (await tipOf(p)) !== null);
+    await p.evaluate(() => window.__setHover(false));
+    check('a pointer-opened tooltip closes when hover goes away', (await tipOf(p)) === null);
     await hoverAndSettle(p, '#here code');
     check('no hover tooltip once the device stops hovering', (await tipOf(p)) === null);
+    await p.evaluate(() => window.__setHover(true));
+    await hoverAndSettle(p, '#callout');
+    check('hover tooltips return with a hovering pointer', (await tipOf(p)) !== null);
+    await p.close();
+  }
+  {
+    const p = await open();
+    const cdp = await p.context().newCDPSession(p);
+    // Touch emulation flips the stylesheet's `(hover: hover)` to false.
+    await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
     await focusHere(p);
     const cue = await p.$eval('#here code', (el) => {
       const s = getComputedStyle(el);
       return `${s.textDecorationLine} ${s.textDecorationStyle}`;
     });
     check('keyboard focus shows the cue without hover', cue === 'underline dotted', cue);
-    await p.keyboard.press('Escape');
-    await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false });
-    await hoverAndSettle(p, '#callout');
-    check('hover tooltips return with a hovering pointer', (await tipOf(p)) !== null);
     await p.close();
   }
 
