@@ -112,10 +112,10 @@ function plainText(node: HastElement): string {
 }
 
 /**
- * The rehype pass. Stamps `data-quick-ref-id` onto prose mentions of API symbols
- * at build time: inline code, and links to API pages. A mention annotates
- * only when it resolves to one symbol; a link to an API page names its
- * symbol even when the bare name is ambiguous.
+ * The rehype pass. Stamps `data-quick-ref-id` onto prose mentions of API
+ * symbols at build time: inline code, and links to API pages. A mention
+ * annotates only when it resolves to one symbol; a link to an API page
+ * names its symbol even when the bare name is ambiguous.
  *
  * @param options Rehype pass options.
  * @returns The rehype transformer. It annotates nothing when `dataFile`

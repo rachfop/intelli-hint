@@ -14,6 +14,7 @@
  * python.ts). Python is built in.
  */
 import {
+  hasOwn,
   isPythonLanguage,
   parsePythonBinds,
   parsePythonImports,
@@ -66,10 +67,9 @@ function data(index: SymbolIndex): IndexData {
   return index as unknown as IndexData;
 }
 
-/** The record's own value for `key`: inherited `Object.prototype` names
- * such as `constructor` and `toString` never match. */
+/** The record's own value for `key`, never an inherited one. */
 function own(record: Record<string, string>, key: string): string | undefined {
-  return Object.prototype.hasOwnProperty.call(record, key) ? record[key] : undefined;
+  return hasOwn(record, key) ? record[key] : undefined;
 }
 
 /** One prism token on a rendered code line, as theme-classic passes it. */

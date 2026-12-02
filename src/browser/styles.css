@@ -277,10 +277,9 @@ pre [data-quick-ref-id].quick-ref-hl {
 }
 
 /* Nothing inside the card opens another card, so nothing inside it wears
- * the cue. The browser annotator scans every `code` on the page, and a
- * pass that runs while the card is open stamps `data-quick-ref-id` on the card's
- * name. The cue rules flag their paint `!important`, so this rule does
- * too, and its id selector outranks them. */
+ * the cue, even if a host script marks a name there. The cue rules flag
+ * their paint `!important`, so this rule does too, and its id selector
+ * outranks them. */
 #quick-ref-tooltip [data-quick-ref-id] {
   text-decoration-line: none !important;
   background-color: transparent !important;

@@ -87,9 +87,8 @@ function fetchInfoJson(): Promise<InfoJson> {
     })
     .catch((err) => {
       // A transient failure (dev server restart, deploy skew) must not
-      // poison every later hover: drop the cached rejection so the first
-      // hover after INFO_RETRY_MS retries the fetch. Until then, hovers
-      // reuse the failure instead of refetching on every settle.
+      // poison every later hover: the first hover after INFO_RETRY_MS
+      // fetches again.
       infoPromise = undefined;
       infoFailedAt = Date.now();
       throw err;
@@ -185,11 +184,8 @@ function entryHref(url: string): string | undefined {
  * kind, "Loading…" while undefined, and the reference link only when the
  * entry carries a url.
  *
- * The card carries no `role="tooltip"`: a tooltip may not contain
- * focusable content, and the card's reference link takes focus. The card
- * stays a plain container, and the element that opened it (the focused
- * link when keyboard focus opened it) names it in `aria-describedby`, so
- * screen readers announce the card's text as that element's description.
+ * No `role="tooltip"`: the card holds a focusable link, which a tooltip
+ * may not. The element that opened it names it in `aria-describedby`.
  */
 function renderTooltip(
   id: string,
@@ -524,11 +520,8 @@ function nextFocusable(from: Element): HTMLElement | undefined {
 /** Move focus without the focus opening a tooltip. */
 function focusQuietly(target: HTMLElement): void {
   quietFocus = true;
-  try {
-    target.focus();
-  } finally {
-    quietFocus = false;
-  }
+  target.focus();
+  quietFocus = false;
 }
 
 /**

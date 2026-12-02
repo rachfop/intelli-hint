@@ -13,9 +13,10 @@
  * Code blocks are harder: highlighters (Shiki, Pygments, highlight.js)
  * color spans inline and carry no token types, so there is no token
  * stream to annotate. The annotator reads the block's text, computes which
- * identifier ranges resolve (resolveCodePieces, the chain walk annotateLines
- * also runs, with comment/string regions from pythonSkipRegions), and wraps those ranges
- * in <span data-quick-ref-id> without disturbing the highlighting spans.
+ * identifier ranges resolve (resolveCodePieces, the chain walk
+ * annotateLines also runs, with comment/string regions from
+ * pythonSkipRegions), and wraps those ranges in <span data-quick-ref-id>
+ * without disturbing the highlighting spans.
  */
 import {
   getSnippetContext,

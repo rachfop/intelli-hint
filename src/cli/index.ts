@@ -62,10 +62,6 @@ function fail(message: string, { usage = true } = {}): never {
   process.exit(1);
 }
 
-function printVersion(): void {
-  console.log(JSON.parse(readFileSync(PACKAGE_JSON, 'utf8')).version);
-}
-
 /** Exit 0 after `-h`/`--help` or `-v`/`--version`; ignore any other argument. */
 function handleInfoFlag(arg: string): void {
   if (arg === '-h' || arg === '--help') {
@@ -73,7 +69,7 @@ function handleInfoFlag(arg: string): void {
     process.exit(0);
   }
   if (arg === '-v' || arg === '--version') {
-    printVersion();
+    console.log(JSON.parse(readFileSync(PACKAGE_JSON, 'utf8')).version);
     process.exit(0);
   }
 }
@@ -162,15 +158,12 @@ function build(args: string[]): void {
   // runtime resolves them against the info JSON's own URL, so they work at
   // any page depth and under any deploy path.
   const inside = path.relative(siteDir, outDir);
-  const served =
-    servedAt !== undefined
-      ? servedSegments(servedAt)
-      : (inside && !inside.startsWith('..') && !path.isAbsolute(inside)
-          ? inside
-          : path.basename(outDir)
-        )
-          .split(/[\\/]+/)
-          .filter((segment) => segment && segment !== '.');
+  const served = servedSegments(
+    servedAt ??
+      (inside && !inside.startsWith('..') && !path.isAbsolute(inside)
+        ? inside
+        : path.basename(outDir)),
+  );
   const toRoot = served.map(() => '..').join('/');
 
   let entries;
