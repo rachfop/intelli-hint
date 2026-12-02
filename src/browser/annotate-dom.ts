@@ -13,16 +13,19 @@
  * Code blocks are harder: highlighters (Shiki, Pygments, highlight.js)
  * color spans inline and carry no token types, so there is no token
  * stream to annotate. The annotator reads the block's text, computes which
- * identifier ranges resolve (the chain walk of annotateLineTokens, with
- * comment/string regions from pythonSkipRegions), and wraps those ranges
- * in <span data-api-id> without disturbing the highlighting spans.
+ * identifier ranges resolve (resolveCodePieces, the chain walk annotateLines
+ * also runs, with comment/string regions from pythonSkipRegions), and wraps those ranges
+ * in <span data-quick-ref-id> without disturbing the highlighting spans.
  */
 import {
   getSnippetContext,
-  resolveDotted,
   isExternalHref,
+  regionCursor,
+  resolveCodePieces,
   resolveHref,
   resolveProseMention,
+  splitCode,
+  type CodePiece,
   type SymbolIndex,
 } from '../lib/annotate';
 import { isPythonLanguage, pythonSkipRegions } from '../lib/python';
@@ -34,8 +37,6 @@ export interface AnnotateOptions {
   defaultLanguage?: string;
 }
 
-const IDENT_SPLIT_RE = /([A-Za-z_][A-Za-z0-9_]*)/;
-const PIECE_IDENT_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
 /** Language markers on a block or its wrappers: Prism/Shiki/highlight.js
  * (`language-py`, `lang-py`) and Sphinx's Pygments (`highlight-python`). */
 const LANG_CLASS_RE = /(?:^|\s)(?:language|lang|highlight)-([\w+-]+)/;
@@ -67,19 +68,18 @@ const CHROME_SELECTOR = [
   '.md-sidebar',
   '.md-header',
   '.md-footer',
+  // quick-ref's own tooltip: its signature names the symbol being shown.
+  '#quick-ref-tooltip',
 ].join(', ');
 
 /** Line-number gutters inline with the code (Pygments `linenos`, Material
  * `data-linenos`): never part of the source text. */
 const LINE_NUMBER_SELECTOR = '.linenos, .lineno, [data-linenos]';
 
-interface TextPiece {
+interface TextPiece extends CodePiece {
   node: Text;
   start: number;
   end: number;
-  text: string;
-  /** Comment/string pieces break dotted chains, like skip tokens do. */
-  skip: boolean;
 }
 
 /**
@@ -118,7 +118,7 @@ function annotateLinks(index: SymbolIndex, root: ParentNode): void {
   for (const link of Array.from(root.querySelectorAll('a[href]'))) {
     if (
       link.closest('pre') ||
-      link.hasAttribute('data-api-id') ||
+      link.hasAttribute('data-quick-ref-id') ||
       link.closest(CHROME_SELECTOR) ||
       link.closest(HEADING_SELECTOR)
     ) {
@@ -134,7 +134,7 @@ function annotateLinks(index: SymbolIndex, root: ParentNode): void {
     for (const code of codes) {
       if (id) {
         resolvedMentions.add(code);
-        if (!code.hasAttribute('data-api-id')) code.setAttribute('data-api-id', id);
+        if (!code.hasAttribute('data-quick-ref-id')) code.setAttribute('data-quick-ref-id', id);
       } else if (isExternalHref(href)) {
         resolvedMentions.add(code);
       }
@@ -144,7 +144,7 @@ function annotateLinks(index: SymbolIndex, root: ParentNode): void {
     // it when its text names the symbol, so "Device" links the class but
     // "see the device docs" stays a plain link.
     const text = (link.textContent ?? '').trim().replace(/\(\)$/, '');
-    if (text === id || text === id.split('.').pop()) link.setAttribute('data-api-id', id);
+    if (text === id || text === id.split('.').pop()) link.setAttribute('data-quick-ref-id', id);
   }
 }
 
@@ -154,7 +154,7 @@ function annotateInlineCode(index: SymbolIndex, root: ParentNode): void {
     resolvedMentions.add(el);
     if (
       el.closest('pre') ||
-      el.hasAttribute('data-api-id') ||
+      el.hasAttribute('data-quick-ref-id') ||
       el.closest(CHROME_SELECTOR) ||
       el.closest(HEADING_SELECTOR)
     )
@@ -162,7 +162,7 @@ function annotateInlineCode(index: SymbolIndex, root: ParentNode): void {
     const text = (el.textContent ?? '').trim();
     if (!text) continue;
     const id = resolveProseMention(text, index);
-    if (id) el.setAttribute('data-api-id', id);
+    if (id) el.setAttribute('data-quick-ref-id', id);
   }
 }
 
@@ -191,10 +191,10 @@ function annotateCodeBlocks(index: SymbolIndex, options: AnnotateOptions, root: 
     const block = code ?? pre;
     if (annotatedBlocks.has(block) && annotatedBlocks.get(block) === block.firstChild) continue;
     // Line-number gutters (Pygments `linenos`) hold digits only.
-    if (pre.closest('.linenos, .linenodiv')) continue;
+    if (pre.closest('.linenos, .linenodiv, #quick-ref-tooltip')) continue;
     const language = blockLanguage(pre, code) ?? options.defaultLanguage;
     if (!isPythonLanguage(language)) continue;
-    if (!block.querySelector('[data-api-id]')) annotatePythonCode(block, index);
+    if (!block.querySelector('[data-quick-ref-id]')) annotatePythonCode(block, index);
     annotatedBlocks.set(block, block.firstChild);
   }
 }
@@ -229,9 +229,9 @@ function annotatePythonCode(code: Element, index: SymbolIndex): void {
   const { text, nodes } = blockText(code);
   if (!text.trim()) return;
   const ctx = getSnippetContext(text, index);
-  const skipRegions = pythonSkipRegions(text);
-  const inSkip = (start: number, end: number): boolean =>
-    skipRegions.some(([s, e]) => start < e && s < end);
+  // Pieces arrive in ascending offset order, so one cursor pass over the
+  // sorted comment/string regions marks them all.
+  const inSkip = regionCursor(pythonSkipRegions(text));
 
   // 1. Split every text node (at any highlighting-span depth) into pieces,
   //    with offsets into the block's source text.
@@ -240,51 +240,25 @@ function annotatePythonCode(code: Element, index: SymbolIndex): void {
   for (const [node, offset] of nodes) {
     nodeStart.set(node, offset);
     let pos = offset;
-    for (const part of (node.nodeValue ?? '').split(IDENT_SPLIT_RE)) {
-      if (part) {
-        pieces.push({
-          node,
-          start: pos,
-          end: pos + part.length,
-          text: part,
-          skip: inSkip(pos, pos + part.length),
-        });
-      }
+    for (const part of splitCode(node.nodeValue ?? '')) {
+      pieces.push({
+        node,
+        start: pos,
+        end: pos + part.length,
+        text: part,
+        skip: inSkip(pos, pos + part.length),
+      });
       pos += part.length;
     }
   }
 
-  // 2. Walk dotted chains and resolve each identifier piece, the same
-  //    chain walk as annotateLineTokens.
+  // 2. Resolve the identifier pieces: the same chain walk as
+  //    annotateLineTokens.
   const wraps: Array<{ node: Text; start: number; end: number; id: string }> = [];
-  let i = 0;
-  while (i < pieces.length) {
-    const piece = pieces[i]!;
-    if (piece.skip || !PIECE_IDENT_RE.test(piece.text)) {
-      i++;
-      continue;
-    }
-    const identIdx = [i];
-    let j = i + 1;
-    while (
-      j + 1 < pieces.length &&
-      !pieces[j]!.skip &&
-      pieces[j]!.text === '.' &&
-      !pieces[j + 1]!.skip &&
-      PIECE_IDENT_RE.test(pieces[j + 1]!.text)
-    ) {
-      identIdx.push(j + 1);
-      j += 2;
-    }
-    let name = '';
-    for (const idx of identIdx) {
-      const p = pieces[idx]!;
-      name = name ? `${name}.${p.text}` : p.text;
-      const id = resolveDotted(name, ctx.aliases, ctx.locals, ctx.binds, index);
-      if (id) wraps.push({ node: p.node, start: p.start, end: p.end, id });
-    }
-    i = j;
-  }
+  resolveCodePieces(pieces, ctx, index).forEach((id, k) => {
+    const p = pieces[k]!;
+    if (id) wraps.push({ node: p.node, start: p.start, end: p.end, id });
+  });
 
   // 3. Apply the wraps, back-to-front within each text node so earlier
   //    offsets stay valid while the node is split. splitText takes an
@@ -303,7 +277,7 @@ function annotatePythonCode(code: Element, index: SymbolIndex): void {
       node.splitText(w.end - base);
       const target = node.splitText(w.start - base);
       const span = document.createElement('span');
-      span.setAttribute('data-api-id', w.id);
+      span.setAttribute('data-quick-ref-id', w.id);
       target.replaceWith(span);
       span.append(target);
     }

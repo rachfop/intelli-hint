@@ -5,7 +5,7 @@
  * Unlike the Docusaurus theme, which annotates at build time off the
  * prism token stream, this integration annotates in the browser: one
  * script injected on every page fetches the names JSON, stamps
- * `data-api-id` onto prose mentions and Python code blocks in the DOM,
+ * `data-quick-ref-id` onto prose mentions and Python code blocks in the DOM,
  * and wires the tooltip runtime. Browser-side annotation is what makes
  * the integration independent of the site's Markdown processor (Blume's
  * Sätteri renders code with Shiki before any rehype plugin could see it)
@@ -26,7 +26,13 @@
  */
 import path from 'path';
 import type { QuickRefClientConfig } from '../browser/init';
-import { checkCommonOptions, DEFAULT_INFO_URL, DEFAULT_NAMES_URL, withBase } from '../lib/options';
+import {
+  checkCommonOptions,
+  checkStringList,
+  DEFAULT_INFO_URL,
+  DEFAULT_NAMES_URL,
+  withBase,
+} from '../lib/options';
 
 type InjectScript = (stage: 'page' | 'before-hydration', content: string) => void;
 type UpdateConfig = (config: {
@@ -68,7 +74,7 @@ function configVitePlugin(config: QuickRefClientConfig) {
 
 /**
  * The Astro integration, for Blume and plain Astro sites. Injects one
- * script on every page that fetches the names JSON, stamps `data-api-id`
+ * script on every page that fetches the names JSON, stamps `data-quick-ref-id`
  * onto prose mentions and Python code blocks in the DOM, and wires the
  * tooltip. Annotation runs in the browser, so it works with any Markdown
  * processor and behaves the same in dev and production.
@@ -77,12 +83,12 @@ function configVitePlugin(config: QuickRefClientConfig) {
  * @returns The Astro integration to add to `integrations`.
  * @example
  * ```ts
- * import quick-ref from 'quick-ref/astro';
+ * import quickRef from 'quick-ref/astro';
  * import { defineConfig } from 'astro/config';
  *
  * // Serves public/quick-ref/names.json and info.json; no options needed.
  * export default defineConfig({
- *   integrations: [quick-ref()],
+ *   integrations: [quickRef()],
  * });
  * ```
  */
@@ -91,7 +97,14 @@ function quickRef(options?: quickRef.QuickRefAstroOptions): quickRef.QuickRefInt
     throw new Error('quick-ref: options must be an object');
   }
   const raw = options ?? {};
-  checkCommonOptions(raw as Record<string, unknown>);
+  checkCommonOptions(raw as Record<string, unknown>, [
+    'namesUrl',
+    'infoUrl',
+    'preferPrefixes',
+    'languages',
+    'exclude',
+  ]);
+  checkStringList('exclude', (raw as Record<string, unknown>).exclude);
   return {
     name: 'quick-ref',
     hooks: {
@@ -108,6 +121,7 @@ function quickRef(options?: quickRef.QuickRefAstroOptions): quickRef.QuickRefInt
           infoUrl: withBase(raw.infoUrl ?? DEFAULT_INFO_URL, base),
           preferPrefixes: raw.preferPrefixes ?? [],
           languages: raw.languages ?? ['python'],
+          exclude: (raw.exclude ?? []).map((prefix) => withBase(prefix, base)),
         };
         updateConfig({
           vite: {
@@ -125,7 +139,7 @@ function quickRef(options?: quickRef.QuickRefAstroOptions): quickRef.QuickRefInt
 }
 
 namespace quickRef {
-  /** Options for the Astro integration, passed to `quick-ref()`. */
+  /** Options for the Astro integration, passed to `quickRef()`. */
   export type QuickRefAstroOptions = {
     /**
      * URL the browser fetches the names JSON from. A root-relative URL
@@ -152,6 +166,13 @@ namespace quickRef {
      * @default ['python']
      */
     languages?: string[];
+    /**
+     * Route prefixes whose pages stay unannotated, under the site's
+     * `base`: pages for another language or another version of the API
+     * than the index describes, e.g. `['/stable/', '/api/rust/']`.
+     * @default []
+     */
+    exclude?: string[];
   };
 
   export type QuickRefClientConfig = import('../browser/init').QuickRefClientConfig;

@@ -4,6 +4,7 @@
  *
  *   quick-ref build <site-dir> [--out <dir>] [--served-at <path>] [--inventory <file>] [--no-assets]
  *   quick-ref assets <dir>
+ *   quick-ref --help | --version
  *
  * `build` turns a built Sphinx or MkDocs (mkdocstrings) site into hover
  * data: ids, kinds, and reference links from the site's `objects.inv`;
@@ -15,7 +16,15 @@
  * own names and info JSON.
  */
 import { createHash } from 'crypto';
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'fs';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from 'fs';
 import path from 'path';
 import { extractPage, type ExtractedSymbol } from './extract';
 import { kindForRole, readInventory } from './inventory';
@@ -23,6 +32,7 @@ import { kindForRole, readInventory } from './inventory';
 const USAGE = `Usage:
   quick-ref build <site-dir> [--out <dir>] [--served-at <path>] [--inventory <file>] [--no-assets]
   quick-ref assets <dir>
+  quick-ref --help | --version
 
 build   Write names.json, info.json, and quick-ref.js for a built Sphinx or
         MkDocs (mkdocstrings) site, from its objects.inv and API pages.
@@ -34,13 +44,51 @@ build   Write names.json, info.json, and quick-ref.js for a built Sphinx or
                      generator copies to the root, like docs/quick-ref).
         --inventory  The objects.inv to read. Default: <site-dir>/objects.inv.
         --no-assets  Skip copying quick-ref.js.
-assets  Copy quick-ref.js into <dir>.`;
+assets  Copy quick-ref.js into <dir>.
 
+-h, --help     Print this help. Works after a command too.
+-v, --version  Print the quick-ref version.`;
+
+/** Paths from lib/cli/, where the compiled CLI runs. */
 const SCRIPT = path.join(__dirname, '..', 'browser', 'quick-ref.js');
+const PACKAGE_JSON = path.join(__dirname, '..', '..', 'package.json');
 
-function fail(message: string): never {
-  console.error(`quick-ref: ${message}\n\n${USAGE}`);
+/**
+ * Print `quick-ref: <message>` and exit 1. Usage errors append the usage
+ * text; errors about a file or directory pass `usage: false`.
+ */
+function fail(message: string, { usage = true } = {}): never {
+  console.error(`quick-ref: ${message}${usage ? `\n\n${USAGE}` : ''}`);
   process.exit(1);
+}
+
+function printVersion(): void {
+  console.log(JSON.parse(readFileSync(PACKAGE_JSON, 'utf8')).version);
+}
+
+/** Exit 0 after `-h`/`--help` or `-v`/`--version`; ignore any other argument. */
+function handleInfoFlag(arg: string): void {
+  if (arg === '-h' || arg === '--help') {
+    console.log(USAGE);
+    process.exit(0);
+  }
+  if (arg === '-v' || arg === '--version') {
+    printVersion();
+    process.exit(0);
+  }
+}
+
+/**
+ * The path a site-root-relative `--served-at` value names, as segments.
+ * Leading slashes are dropped and `.` and `..` segments resolved; a value
+ * that resolves above the site root fails.
+ */
+function servedSegments(servedAt: string): string[] {
+  const normalized = path.posix.normalize(servedAt.replace(/\\/g, '/').replace(/^\/+/, ''));
+  if (normalized === '..' || normalized.startsWith('../')) {
+    fail(`--served-at ${servedAt} points outside the site root`);
+  }
+  return normalized.split('/').filter((segment) => segment && segment !== '.');
 }
 
 /** Top-level output folders with no API pages: Sphinx's highlighted
@@ -70,11 +118,20 @@ function build(args: string[]): void {
   let inventoryPath: string | undefined;
   let servedAt: string | undefined;
   let assets = true;
+  // The argument after a valued option is its value; a missing value or
+  // another option in its place fails instead of falling back to a default.
+  const valueOf = (option: string, k: number): string => {
+    const value = args[k];
+    if (value === undefined) fail(`${option} needs a value`);
+    if (value.startsWith('-')) fail(`${option} needs a value, got the option ${value}`);
+    return value;
+  };
   for (let k = 0; k < args.length; k++) {
     const arg = args[k]!;
-    if (arg === '--out') outDir = args[++k];
-    else if (arg === '--inventory') inventoryPath = args[++k];
-    else if (arg === '--served-at') servedAt = args[++k];
+    handleInfoFlag(arg);
+    if (arg === '--out') outDir = valueOf(arg, ++k);
+    else if (arg === '--inventory') inventoryPath = valueOf(arg, ++k);
+    else if (arg === '--served-at') servedAt = valueOf(arg, ++k);
     else if (arg === '--no-assets') assets = false;
     else if (arg.startsWith('-')) fail(`unknown option ${arg}`);
     else if (!siteDir) siteDir = arg;
@@ -82,6 +139,10 @@ function build(args: string[]): void {
   }
   if (!siteDir) fail('build needs the built site directory');
   siteDir = path.resolve(siteDir);
+  if (!existsSync(siteDir)) fail(`no site directory at ${siteDir}`, { usage: false });
+  if (!statSync(siteDir).isDirectory()) {
+    fail(`${siteDir} is not a directory; build needs the built site directory`, { usage: false });
+  }
   outDir = path.resolve(
     outDir ??
       (existsSync(path.join(siteDir, '_static'))
@@ -95,27 +156,35 @@ function build(args: string[]): void {
         'MkDocs writes it through mkdocstrings.',
     );
   }
-
-  const entries = readInventory(readFileSync(inventoryPath));
-  if (entries.length === 0) fail(`${inventoryPath} lists no Python objects`);
-  const ids = new Set(entries.map((e) => e.name));
-
-  const extracted = new Map<string, ExtractedSymbol>();
-  for (const file of htmlFiles(siteDir)) extractPage(readFileSync(file, 'utf8'), ids, extracted);
+  if (!statSync(inventoryPath).isFile()) fail(`${inventoryPath} is not a file`, { usage: false });
 
   // Reference links are stored relative to where info.json is served; the
   // runtime resolves them against the info JSON's own URL, so they work at
   // any page depth and under any deploy path.
   const inside = path.relative(siteDir, outDir);
-  const served = (
-    servedAt ??
-    (inside && !inside.startsWith('..') && !path.isAbsolute(inside)
-      ? inside
-      : path.basename(outDir))
-  )
-    .split(/[\\/]+/)
-    .filter((segment) => segment && segment !== '.');
+  const served =
+    servedAt !== undefined
+      ? servedSegments(servedAt)
+      : (inside && !inside.startsWith('..') && !path.isAbsolute(inside)
+          ? inside
+          : path.basename(outDir)
+        )
+          .split(/[\\/]+/)
+          .filter((segment) => segment && segment !== '.');
   const toRoot = served.map(() => '..').join('/');
+
+  let entries;
+  try {
+    entries = readInventory(readFileSync(inventoryPath));
+  } catch (err) {
+    fail(`${inventoryPath}: ${(err as Error).message}`, { usage: false });
+  }
+  if (entries.length === 0) fail(`${inventoryPath} lists no Python objects`, { usage: false });
+  const ids = new Set(entries.map((e) => e.name));
+
+  const extracted = new Map<string, ExtractedSymbol>();
+  for (const file of htmlFiles(siteDir)) extractPage(readFileSync(file, 'utf8'), ids, extracted);
+
   const info: Record<string, { kind: string; sig?: string; doc?: string; url: string }> = {};
   const bases: Record<string, string[]> = {};
   for (const entry of entries) {
@@ -147,12 +216,37 @@ function build(args: string[]): void {
   );
 }
 
-const [command, ...rest] = process.argv.slice(2);
-if (command === 'build') build(rest);
-else if (command === 'assets') {
-  if (!rest[0]) fail('assets needs a directory');
-  copyScript(path.resolve(rest[0]));
-  console.log(`quick-ref: wrote ${path.join(rest[0], 'quick-ref.js')}`);
-} else if (command === '--help' || command === '-h' || command === undefined) {
-  console.log(USAGE);
-} else fail(`unknown command ${command}`);
+function assetsCommand(args: string[]): void {
+  let dir: string | undefined;
+  for (const arg of args) {
+    handleInfoFlag(arg);
+    if (arg.startsWith('-')) fail(`unknown option ${arg}`);
+    else if (!dir) dir = arg;
+    else fail(`unexpected argument ${arg}`);
+  }
+  if (!dir) fail('assets needs a directory');
+  copyScript(path.resolve(dir));
+  console.log(`quick-ref: wrote ${path.join(dir, 'quick-ref.js')}`);
+}
+
+function main(argv: string[]): void {
+  const [command, ...rest] = argv;
+  if (command === 'build') build(rest);
+  else if (command === 'assets') assetsCommand(rest);
+  else if (command === undefined) console.log(USAGE);
+  else {
+    handleInfoFlag(command);
+    fail(`unknown command ${command}`);
+  }
+}
+
+try {
+  main(process.argv.slice(2));
+} catch (err) {
+  // Node's file system errors (ENOENT, EACCES, ENOTDIR, ...) carry a
+  // string `code` and a message naming the path; anything else is a bug
+  // and keeps its stack trace.
+  const code = (err as NodeJS.ErrnoException | undefined)?.code;
+  if (typeof code !== 'string') throw err;
+  fail((err as Error).message, { usage: false });
+}

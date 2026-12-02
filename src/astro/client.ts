@@ -1,5 +1,5 @@
 /**
- * Browser entry injected on every page by the quick-ref() Astro
+ * Browser entry injected on every page by the quickRef() Astro
  * integration. Imports the plugin styles, reads the integration options
  * from the virtual module the integration's Vite plugin resolves, and
  * boots the annotation + hover runtime.

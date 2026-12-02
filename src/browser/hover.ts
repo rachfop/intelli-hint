@@ -1,6 +1,6 @@
 /**
  * The hover runtime every adapter shares: hovering (or keyboard-focusing)
- * any element with `data-api-id` highlights every element carrying the
+ * any element with `data-quick-ref-id` highlights every element carrying the
  * same id on the page and opens an IDE-style tooltip with the symbol's
  * signature and docstring summary, loaded lazily from the info JSON.
  *
@@ -51,11 +51,18 @@ const HIDE_GRACE_MS = 300;
  * outruns the grace period.
  */
 const INFO_GRACE_MS = 600;
+/**
+ * After a failed info fetch, hovers render the bare card without asking
+ * the server again for this long; the first hover after it retries.
+ */
+const INFO_RETRY_MS = 10_000;
 
 let infoUrl = '';
 let infoVersion = '';
 let infoPromise: Promise<InfoJson> | undefined;
 let infoCache: InfoJson | undefined;
+/** When the last info fetch failed, from Date.now(); 0 after a success. */
+let infoFailedAt = 0;
 
 /** The info JSON's absolute URL: entry urls resolve against it. */
 function infoHref(): string {
@@ -65,19 +72,54 @@ function infoHref(): string {
 }
 
 function fetchInfoJson(): Promise<InfoJson> {
+  if (!infoPromise && infoFailedAt && Date.now() - infoFailedAt < INFO_RETRY_MS) {
+    return Promise.reject(new Error('quick-ref: info JSON unavailable'));
+  }
   infoPromise ??= fetch(infoHref())
-    .then((resp) => {
+    .then(async (resp) => {
       if (!resp.ok) throw new Error(`quick-ref: HTTP ${resp.status}`);
-      return resp.json() as Promise<InfoJson>;
+      const data: unknown = await resp.json();
+      if (typeof data !== 'object' || data === null || Array.isArray(data)) {
+        throw new Error('quick-ref: info JSON is not an object');
+      }
+      infoFailedAt = 0;
+      return data as InfoJson;
     })
     .catch((err) => {
       // A transient failure (dev server restart, deploy skew) must not
-      // poison every later hover: drop the cached rejection so the next
-      // hover retries the fetch.
+      // poison every later hover: drop the cached rejection so the first
+      // hover after INFO_RETRY_MS retries the fetch. Until then, hovers
+      // reuse the failure instead of refetching on every settle.
       infoPromise = undefined;
+      infoFailedAt = Date.now();
       throw err;
     });
   return infoPromise;
+}
+
+/** A string field of an info entry, or undefined when the entry holds
+ * anything else there. */
+function textField(entry: Record<string, unknown>, key: keyof InfoEntry): string | undefined {
+  const value = entry[key];
+  return typeof value === 'string' && value ? value : undefined;
+}
+
+/**
+ * The entry the info JSON holds for `id`, with every field that isn't a
+ * non-empty string dropped, or null when the JSON has no object of its
+ * own under `id`. Inherited keys (`constructor`, `toString`) never match.
+ */
+function entryFor(data: InfoJson, id: string): Partial<InfoEntry> | null {
+  if (!Object.prototype.hasOwnProperty.call(data, id)) return null;
+  const raw: unknown = data[id];
+  if (typeof raw !== 'object' || raw === null) return null;
+  const entry = raw as Record<string, unknown>;
+  return {
+    kind: textField(entry, 'kind'),
+    sig: textField(entry, 'sig'),
+    doc: textField(entry, 'doc'),
+    url: textField(entry, 'url'),
+  };
 }
 
 interface PendingShow {
@@ -101,6 +143,10 @@ let highlightEls: Element[] = [];
 let tooltip: HTMLDivElement | null = null;
 let hideTimer: ReturnType<typeof setTimeout> | undefined;
 let graceTimer: ReturnType<typeof setTimeout> | undefined;
+/** Watches the page while a tooltip is shown, for its anchor's removal. */
+let anchorObserver: MutationObserver | undefined;
+/** Set while the runtime moves focus itself; onFocusIn then opens nothing. */
+let quietFocus = false;
 
 function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, (c) => {
@@ -135,17 +181,26 @@ function entryHref(url: string): string | undefined {
 
 /**
  * Build (or rebuild) the tooltip for the shown symbol and place it against
- * the anchor token: no badge when the info is known-missing, "Loading…"
- * while undefined, and the reference link only when the entry carries a
- * url.
+ * the anchor token: no badge when the info is known-missing or carries no
+ * kind, "Loading…" while undefined, and the reference link only when the
+ * entry carries a url.
+ *
+ * The card carries no `role="tooltip"`: a tooltip may not contain
+ * focusable content, and the card's reference link takes focus. The card
+ * stays a plain container, and the element that opened it (the focused
+ * link when keyboard focus opened it) names it in `aria-describedby`, so
+ * screen readers announce the card's text as that element's description.
  */
-function renderTooltip(id: string, info: InfoEntry | null | undefined, anchor: Element): void {
+function renderTooltip(
+  id: string,
+  info: Partial<InfoEntry> | null | undefined,
+  anchor: Element,
+): void {
   tooltip ??= document.createElement('div');
   const el = tooltip;
-  const badge =
-    info !== null && info !== undefined
-      ? `<span class="quick-ref-kind quick-ref-kind-${escapeHtml(info.kind)}">${escapeHtml(info.kind)}</span>`
-      : '';
+  const badge = info?.kind
+    ? `<span class="quick-ref-kind quick-ref-kind-${escapeHtml(info.kind)}">${escapeHtml(info.kind)}</span>`
+    : '';
   const href = info?.url ? entryHref(info.url) : undefined;
   let body: string;
   if (info === undefined) {
@@ -160,7 +215,6 @@ function renderTooltip(id: string, info: InfoEntry | null | undefined, anchor: E
   }
   el.id = TOOLTIP_ID;
   el.className = 'quick-ref-tooltip';
-  el.setAttribute('role', 'tooltip');
   // The qualified id reads as a locator: muted path, emphasized leaf.
   // Segments keep their real separators (a Python "path" is dotted), so
   // the id stays accurate to copy, and the leaf alone carries weight.
@@ -174,11 +228,17 @@ function renderTooltip(id: string, info: InfoEntry | null | undefined, anchor: E
   // can't linger over the page it jumps to.
   link?.addEventListener('click', () => hide());
   document.body.append(el);
+  clearDescribedBy();
+  // Screen readers announce the description of the focused element, which
+  // for `<a href><code data-quick-ref-id>` is the link, not the annotated code.
+  (focusOrigin ?? anchor).setAttribute('aria-describedby', TOOLTIP_ID);
+  placeTooltip(anchor);
+}
+
+function clearDescribedBy(): void {
   for (const stale of Array.from(document.querySelectorAll(`[aria-describedby="${TOOLTIP_ID}"]`))) {
     stale.removeAttribute('aria-describedby');
   }
-  anchor.setAttribute('aria-describedby', TOOLTIP_ID);
-  placeTooltip(anchor);
 }
 
 /** Position the tooltip against its anchor token. Must run after the
@@ -217,20 +277,47 @@ function destroyTooltip(): void {
 function clearHighlight(): void {
   for (const el of highlightEls) el.classList.remove('quick-ref-hl');
   highlightEls = [];
-  shownEl?.removeAttribute('aria-describedby');
+  clearDescribedBy();
 }
 
-function show(el: Element, id: string, byFocus = false): void {
+/**
+ * Hide the tooltip once its anchor (or the element whose focus opened it)
+ * leaves the document. Client-side navigation (React Router, Astro view
+ * transitions, Material's instant loading) removes the anchor without a
+ * mouseout or focusout, so the shown tooltip watches for it.
+ */
+function checkAnchor(): void {
+  if (!shownId) return;
+  if (!shownEl?.isConnected || (focusOrigin && !focusOrigin.isConnected)) {
+    hide();
+    return;
+  }
+  highlightEls = highlightEls.filter((el) => el.isConnected);
+}
+
+/**
+ * Open the tooltip for `id` against `el`.
+ *
+ * @param origin The element whose keyboard focus opened the tooltip, or
+ *   null when the pointer opened it.
+ */
+function show(el: Element, id: string, origin: Element | null = null): void {
   clearHighlight();
   shownId = id;
   shownEl = el;
-  shownByFocus = byFocus;
-  highlightEls = Array.from(document.querySelectorAll(`[data-api-id="${CSS.escape(id)}"]`));
+  shownByFocus = origin !== null;
+  focusOrigin = origin;
+  highlightEls = Array.from(
+    document.querySelectorAll(`[data-quick-ref-id="${CSS.escape(id)}"]`),
+  ).filter((target) => !inTooltip(target));
   for (const target of highlightEls) target.classList.add('quick-ref-hl');
   destroyTooltip();
   clearTimeout(graceTimer);
+  anchorObserver ??= new MutationObserver(checkAnchor);
+  // The root element: client-side navigation may replace <body> itself.
+  anchorObserver.observe(document.documentElement, { childList: true, subtree: true });
   if (infoCache) {
-    renderTooltip(id, infoCache[id] ?? null, el);
+    renderTooltip(id, entryFor(infoCache, id), el);
   } else {
     // If the info arrives within the grace period the tooltip stays
     // unmounted until then, so it appears once, fully formed.
@@ -238,7 +325,7 @@ function show(el: Element, id: string, byFocus = false): void {
       .then((data) => {
         infoCache = data;
         // Only apply if the user is still on this symbol.
-        if (shownId === id) renderTooltip(id, data[id] ?? null, el);
+        if (shownId === id) renderTooltip(id, entryFor(data, id), el);
       })
       .catch(() => {
         if (shownId === id) renderTooltip(id, null, el);
@@ -259,6 +346,7 @@ function hide(): void {
   shownEl = null;
   shownByFocus = false;
   focusOrigin = null;
+  anchorObserver?.disconnect();
   destroyTooltip();
 }
 
@@ -294,9 +382,9 @@ function onMouseOver(e: MouseEvent): void {
     cancelHide();
     return;
   }
-  const el = (e.target as Element | null)?.closest?.('[data-api-id]') as Element | null;
+  const el = (e.target as Element | null)?.closest?.('[data-quick-ref-id]') as Element | null;
   if (!el) return;
-  const id = el.getAttribute('data-api-id');
+  const id = el.getAttribute('data-quick-ref-id');
   if (!id) return;
   // Moving straight from the token/tooltip to another symbol keeps the
   // current tooltip until the new one settles.
@@ -347,11 +435,11 @@ function onMouseMove(e: MouseEvent): void {
 
 function onMouseOut(e: MouseEvent): void {
   const target = e.target as Element | null;
-  const fromToken = target?.closest?.('[data-api-id]');
+  const fromToken = target?.closest?.('[data-quick-ref-id]');
   const fromTooltip = inTooltip(target);
   if (!fromToken && !fromTooltip) return;
   const to = e.relatedTarget as Element | null;
-  if (to && (to.closest?.('[data-api-id]') || inTooltip(to))) {
+  if (to && (to.closest?.('[data-quick-ref-id]') || inTooltip(to))) {
     // Still connected (token -> tooltip or tooltip -> token).
     cancelHide();
     return;
@@ -366,31 +454,30 @@ function onMouseOut(e: MouseEvent): void {
 /**
  * The annotated element a focus target stands for: the target itself, an
  * annotated ancestor, or an annotated descendant (a link wrapping
- * `<code data-api-id>`, the common shape of a prose cross-reference).
+ * `<code data-quick-ref-id>`, the common shape of a prose cross-reference).
  */
 function focusAnchor(target: Element): Element | null {
   // Links and buttons only: a focusable code block (`<pre tabindex="0">`)
   // contains many symbols and stands for none of them.
   return (
-    target.closest('[data-api-id]') ??
-    (target.matches('a, button') ? target.querySelector('[data-api-id]') : null)
+    target.closest('[data-quick-ref-id]') ??
+    (target.matches('a, button') ? target.querySelector('[data-quick-ref-id]') : null)
   );
 }
 
 function onFocusIn(e: FocusEvent): void {
   const target = e.target as Element | null;
-  if (!target || inTooltip(target)) return;
+  if (quietFocus || !target || inTooltip(target)) return;
   // Keyboard focus only: a tap or click also focuses links, and the
   // tooltip should follow the pointer rules there.
   if (!target.matches(':focus-visible')) return;
   const el = focusAnchor(target);
-  const id = el?.getAttribute('data-api-id');
+  const id = el?.getAttribute('data-quick-ref-id');
   if (!el || !id) return;
   cancelPending();
   cancelHide();
   // No settle delay: focus is a deliberate act.
-  show(el, id, true);
-  focusOrigin = target;
+  show(el, id, target);
 }
 
 function onFocusOut(e: FocusEvent): void {
@@ -404,39 +491,65 @@ function onScroll(): void {
   // Follow the anchor token while the page scrolls. A pending (not yet
   // shown) hover is left alone: if scrolling moves the token out from
   // under the pointer, mouseout cancels it.
-  if (!shownId) return;
-  if (shownEl?.isConnected) {
-    placeTooltip(shownEl);
-  } else {
-    hide();
-  }
+  checkAnchor();
+  if (shownEl) placeTooltip(shownEl);
 }
 
 const FOCUSABLE =
-  'a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])';
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-/** The focusable element after (or before) `from` in document order,
- * outside the tooltip. */
-function nextFocusable(from: Element, backward: boolean): HTMLElement | undefined {
-  const all = Array.from(document.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
-    (el) => !inTooltip(el),
-  );
-  const at = all.indexOf(from as HTMLElement);
-  return at < 0 ? undefined : all[at + (backward ? -1 : 1)];
+/** Whether Tab can land on `el`: rendered, not `visibility: hidden`, and
+ * outside any `inert` subtree. */
+function isTabbable(el: HTMLElement): boolean {
+  if (el.closest('[inert]')) return false;
+  if (typeof el.checkVisibility === 'function') {
+    return el.checkVisibility({ visibilityProperty: true, checkVisibilityCSS: true });
+  }
+  // Browsers without checkVisibility (Safari before 17.4): an element
+  // under `display: none` has no layout boxes.
+  return el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+}
+
+/** The first element Tab can land on after `from` in document order,
+ * outside the tooltip. `from` itself need not be in the tab order. */
+function nextFocusable(from: Element): HTMLElement | undefined {
+  for (const el of Array.from(document.querySelectorAll<HTMLElement>(FOCUSABLE))) {
+    if (el === from || inTooltip(el)) continue;
+    if (!(from.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
+    if (isTabbable(el)) return el;
+  }
+  return undefined;
+}
+
+/** Move focus without the focus opening a tooltip. */
+function focusQuietly(target: HTMLElement): void {
+  quietFocus = true;
+  try {
+    target.focus();
+  } finally {
+    quietFocus = false;
+  }
 }
 
 /**
- * Escape dismisses the tooltip without moving the pointer (WCAG 1.4.13).
- * Tab from the mention that opened a tooltip moves into the tooltip's
+ * Escape dismisses the tooltip without moving the pointer (WCAG 1.4.13);
+ * when focus is on the tooltip's link, it returns to the mention that
+ * opened the tooltip. Tab from that mention moves into the tooltip's
  * reference link, and Tab from there continues after the mention: the
- * tooltip sits at the end of <body>, out of the page's tab order.
+ * tooltip sits at the end of <body>, out of the page's tab order. With
+ * nothing tabbable after the mention, focus returns to the mention.
  */
 function onKeyDown(e: KeyboardEvent): void {
   if (e.key === 'Escape' && (shownId || pending)) {
+    const origin = focusOrigin ?? shownEl;
+    // Hiding removes the focused link, which would drop focus to <body>.
+    if (inTooltip(document.activeElement) && origin instanceof HTMLElement) {
+      focusQuietly(origin);
+    }
     hide();
     return;
   }
-  if (e.key !== 'Tab' || !shownByFocus || !focusOrigin) return;
+  if (e.key !== 'Tab' || !shownByFocus || !(focusOrigin instanceof HTMLElement)) return;
   const link = tooltip?.querySelector<HTMLAnchorElement>('.quick-ref-link');
   const active = document.activeElement;
   if (!e.shiftKey && link && active === focusOrigin) {
@@ -445,9 +558,21 @@ function onKeyDown(e: KeyboardEvent): void {
   } else if (link && active === link) {
     e.preventDefault();
     const origin = focusOrigin;
-    const next = e.shiftKey ? (origin as HTMLElement) : nextFocusable(origin, false);
-    hide();
+    if (e.shiftKey) {
+      // Back to the mention, which reopens its tooltip.
+      hide();
+      origin.focus();
+      return;
+    }
+    const next = nextFocusable(origin);
+    // Focus moves before the hide, so removing the link never strands
+    // focus on <body>. Focusing `next` fires focusout on the link, which
+    // hides this tooltip, and may open the tooltip `next` stands for.
     next?.focus();
+    if (!next || document.activeElement !== next) {
+      focusQuietly(origin);
+      hide();
+    }
   }
 }
 
@@ -462,7 +587,20 @@ export function startHover(config: HoverConfig): void {
   started = true;
   infoUrl = config.infoUrl;
   infoVersion = config.version ?? '';
-  hoverCapable = window.matchMedia('(hover: hover)').matches;
+  // Hover capability changes at runtime: a tablet's keyboard cover or
+  // mouse attaches, a convertible folds into tablet mode.
+  const hoverQuery = window.matchMedia('(hover: hover)');
+  hoverCapable = hoverQuery.matches;
+  const onHoverChange = (e: MediaQueryListEvent) => {
+    hoverCapable = e.matches;
+    if (!hoverCapable && !shownByFocus) hide();
+  };
+  if (typeof hoverQuery.addEventListener === 'function') {
+    hoverQuery.addEventListener('change', onHoverChange);
+  } else {
+    // Safari before 14 has only the deprecated listener API.
+    hoverQuery.addListener(onHoverChange);
+  }
   document.addEventListener('keydown', onKeyDown);
   document.addEventListener('mouseover', onMouseOver);
   document.addEventListener('mousemove', onMouseMove);
@@ -473,6 +611,12 @@ export function startHover(config: HoverConfig): void {
   // Viewport size changed: re-anchor to the token and re-measure the
   // tooltip (its max-height is viewport-relative, so the box may resize).
   window.addEventListener('resize', onScroll, { passive: true });
+  // A history step (Back, Forward) or an Astro view transition moves the
+  // reader to another page or another place on this one: the tooltip
+  // closes even when its anchor survives the swap. Removed anchors close
+  // the tooltip through checkAnchor's MutationObserver.
+  window.addEventListener('popstate', () => hide());
+  document.addEventListener('astro:page-load', () => hide());
   // The info JSON decides whether the first hover renders a card or a
   // "Loading…" placeholder; fetch it while the reader is still scanning,
   // so the first pointer rest is as instant as the rest. The fetch shares

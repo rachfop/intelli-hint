@@ -48,8 +48,8 @@ async function capture(page, theme) {
   await page.goto(url, { waitUntil: 'load' });
 
   // The runtime must have fetched the names JSON, resolved the prose
-  // mention, and stamped data-api-id before anything can hover.
-  const target = `[data-api-id="${symbol}"]`;
+  // mention, and stamped data-quick-ref-id before anything can hover.
+  const target = `[data-quick-ref-id="${symbol}"]`;
   await page.waitForSelector(target, { state: 'attached', timeout: 15000 });
   const applied = await page.evaluate(() => document.documentElement.dataset.theme);
   if (applied !== theme) {
@@ -63,7 +63,8 @@ async function capture(page, theme) {
   await page.waitForSelector('.quick-ref-tooltip .quick-ref-sig', { timeout: 15000 });
   // The highlight on every instance of the symbol settles with the show.
   await page.waitForFunction(
-    (sym) => document.querySelector(`[data-api-id="${sym}"]`)?.classList.contains('quick-ref-hl'),
+    (sym) =>
+      document.querySelector(`[data-quick-ref-id="${sym}"]`)?.classList.contains('quick-ref-hl'),
     symbol,
     { timeout: 15000 },
   );

@@ -122,9 +122,53 @@ function logicalLines(code: string): string[] {
   return lines;
 }
 
-/** Local-name -> dotted path, built from a snippet's import statements. */
+/**
+ * The index of the bracket that closes the one at `open`, counting every
+ * bracket kind, or -1 when the line never closes it. Strings and comments
+ * are already blanked in a logical line, so brackets inside them never
+ * count.
+ */
+function closingBracket(line: string, open: number): number {
+  let depth = 0;
+  for (let k = open; k < line.length; k++) {
+    const ch = line[k];
+    if (ch === '(' || ch === '[' || ch === '{') depth++;
+    else if (ch === ')' || ch === ']' || ch === '}') {
+      depth--;
+      if (depth === 0) return k;
+    }
+  }
+  return -1;
+}
+
+/** Split on the commas outside any brackets: `a=Foo(1, 2), b` is two items. */
+function splitTopLevel(text: string): string[] {
+  const items: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let k = 0; k < text.length; k++) {
+    const ch = text[k];
+    if (ch === '(' || ch === '[' || ch === '{') depth++;
+    else if (ch === ')' || ch === ']' || ch === '}') depth = Math.max(0, depth - 1);
+    else if (ch === ',' && depth === 0) {
+      items.push(text.slice(start, k));
+      start = k + 1;
+    }
+  }
+  items.push(text.slice(start));
+  return items;
+}
+
+const hasOwn = (record: Record<string, string>, key: string): boolean =>
+  Object.prototype.hasOwnProperty.call(record, key);
+
+/**
+ * Local-name -> dotted path, built from a snippet's import statements.
+ * Names live as own properties only: `constructor` or `toString` is never
+ * an alias unless the snippet imports it.
+ */
 export function parsePythonImports(code: string): Record<string, string> {
-  const aliases: Record<string, string> = {};
+  const aliases = new Map<string, string>();
   for (const line of logicalLines(code)) {
     const fromMatch = line.match(/^\s*from\s+([A-Za-z_][\w.]*)\s+import\s+(.+?)\s*(?:#.*)?$/);
     if (fromMatch) {
@@ -134,27 +178,32 @@ export function parsePythonImports(code: string): Record<string, string> {
         if (!item) continue;
         const asMatch = item.match(/^([A-Za-z_]\w*)\s+as\s+([A-Za-z_]\w*)$/);
         if (asMatch) {
-          aliases[asMatch[2]] = `${mod}.${asMatch[1]}`;
+          aliases.set(asMatch[2]!, `${mod}.${asMatch[1]}`);
         } else if (/^[A-Za-z_]\w*$/.test(item)) {
-          aliases[item] = `${mod}.${item}`;
+          aliases.set(item, `${mod}.${item}`);
         }
       }
       continue;
     }
-    const importAs = line.match(/^\s*import\s+([A-Za-z_][\w.]*)\s+as\s+([A-Za-z_]\w*)\s*(?:#.*)?$/);
-    if (importAs) {
-      aliases[importAs[2]] = importAs[1];
+    // `import a.b as c, d as e`: each `as` item is an alias.
+    const importMatch = line.match(/^\s*import\s+(.+?)\s*$/);
+    if (importMatch) {
+      for (const raw of importMatch[1]!.split(',')) {
+        const asMatch = raw.trim().match(/^([A-Za-z_][\w.]*)\s+as\s+([A-Za-z_]\w*)$/);
+        if (asMatch) aliases.set(asMatch[2]!, asMatch[1]!);
+      }
     }
   }
-  return aliases;
+  return Object.fromEntries(aliases);
 }
 
 /**
  * Local-name -> documented class id, inferred from constructor-call
  * bindings in the snippet: `device = driver.Accelerator()` and
- * `with Graph() as graph:` both give the local a class type. Names that
- * collide with an import alias or a known symbol are skipped so they keep
- * their API meaning.
+ * `with Graph() as graph:` both give the local a class type. Only a
+ * call that ends the expression counts, so `text = Path("a").read_text()`
+ * infers nothing. Names that collide with an import alias or a known
+ * symbol are skipped so they keep their API meaning.
  */
 export function parsePythonLocals(
   code: string,
@@ -162,35 +211,40 @@ export function parsePythonLocals(
   resolveCall: (name: string) => string | undefined,
   idSet: Set<string>,
 ): Record<string, string> {
-  const locals: Record<string, string> = {};
+  const locals = new Map<string, string>();
   for (const line of logicalLines(code)) {
     let varName: string | undefined;
     let call: string | undefined;
     const assign = line.match(/^\s*([A-Za-z_]\w*)\s*(?::[^=]+)?=\s*([A-Za-z_][\w.]*)\s*\(/);
+    const withCall = line.match(/^\s*(?:async\s+)?with\s+([A-Za-z_][\w.]*)\s*\(/);
     if (assign) {
-      varName = assign[1]!;
-      call = assign[2]!;
-    } else {
-      const withAs = line.match(
-        /^\s*(?:async\s+)?with\s+([A-Za-z_][\w.]*)\s*\(.*\)\s*as\s+([A-Za-z_]\w*)\s*:/,
-      );
-      if (withAs) {
-        call = withAs[1]!;
-        varName = withAs[2]!;
+      const close = closingBracket(line, assign[0].length - 1);
+      if (close !== -1 && /^\s*(?:;|$)/.test(line.slice(close + 1))) {
+        varName = assign[1]!;
+        call = assign[2]!;
+      }
+    } else if (withCall) {
+      const close = closingBracket(line, withCall[0].length - 1);
+      const target =
+        close === -1 ? null : line.slice(close + 1).match(/^\s*as\s+([A-Za-z_]\w*)\s*[:,]/);
+      if (target) {
+        call = withCall[1]!;
+        varName = target[1]!;
       }
     }
     if (!varName || !call) continue;
-    if (aliases[varName] || idSet.has(varName)) continue;
+    if (hasOwn(aliases, varName) || idSet.has(varName)) continue;
     const typeId = resolveCall(call);
-    if (typeId) locals[varName] = typeId;
+    if (typeId) locals.set(varName, typeId);
   }
-  return locals;
+  return Object.fromEntries(locals);
 }
 
 /**
  * Names bound anywhere in the snippet: assignment targets, `with`/`except`
- * `as` targets, `for` targets, and function parameters. These are the
- * snippet's own variables, so the bare-name fallback must never annotate
+ * `as` targets, `for` targets, function parameters, and the names of the
+ * snippet's own `def` functions and `class` definitions. These are the
+ * snippet's own names, so the bare-name fallback must never annotate
  * them as an API symbol on a short-name match alone (`graph` would
  * otherwise resolve to an unrelated same-named property).
  * Import aliases also appear here (`import x as y`), but the resolver
@@ -214,15 +268,24 @@ export function parsePythonBinds(code: string): Set<string> {
       addNames(forTarget[1]!.replace(/\(|\)|,/g, ' '));
       continue;
     }
-    const params = line.match(/^\s*(?:async\s+)?def\s+\w+\s*\(([^)]*)\)/);
-    if (params) {
-      for (const param of params[1]!.split(',')) {
+    const def = line.match(/^\s*(?:async\s+)?def\s+([A-Za-z_]\w*)\s*\(/);
+    if (def) {
+      binds.add(def[1]!);
+      const open = def[0].length - 1;
+      const close = closingBracket(line, open);
+      const params = line.slice(open + 1, close === -1 ? undefined : close);
+      for (const param of splitTopLevel(params)) {
         const name = param
           .trim()
           .replace(/^\*{1,2}/, '')
           .match(/^([A-Za-z_]\w*)\s*[:=]|^([A-Za-z_]\w*)$/);
         if (name) binds.add(name[1] ?? name[2]!);
       }
+      continue;
+    }
+    const cls = line.match(/^\s*class\s+([A-Za-z_]\w*)/);
+    if (cls) {
+      binds.add(cls[1]!);
       continue;
     }
     for (const m of line.matchAll(/\bas\s+([A-Za-z_]\w*)/g)) {

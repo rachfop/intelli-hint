@@ -6,6 +6,23 @@ on:
   pull_request:
 
 jobs:
+  # The package claims Node >=18 in `engines`; the compiled entries must
+  # load and pass the unit tests on every maintained line from there.
+  node-versions:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [18, 20, 22, 24]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+
   test:
     runs-on: ubuntu-latest
     steps:

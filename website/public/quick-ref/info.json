@@ -55,7 +55,7 @@
   "rehypeQuickRef": {
     "kind": "plugin",
     "sig": "rehypeQuickRef(options?: RehypeQuickRefOptions): (tree: Node, file?: PageFile) => void",
-    "doc": "The rehype pass. Stamps data-api-id onto prose mentions of API symbols at build time: inline code, and links to API pages. A mention annotates only when it resolves to one symbol; a link to an API page names its symbol even when the bare name is ambiguous.",
+    "doc": "The rehype pass. Stamps data-quick-ref-id onto prose mentions of API symbols at build time: inline code, and links to API pages. A mention annotates only when it resolves to one symbol; a link to an API page names its symbol even when the bare name is ambiguous.",
     "url": "../api-reference#rehypequickref"
   },
   "RehypeQuickRefOptions": {
@@ -66,12 +66,12 @@
   "quickRef": {
     "kind": "integration",
     "sig": "quickRef(options?: quickRef.QuickRefAstroOptions): quickRef.QuickRefIntegration",
-    "doc": "The Astro integration, for Blume and plain Astro sites. Injects one script on every page that fetches the names JSON, stamps data-api-id onto prose mentions and Python code blocks in the DOM, and wires the tooltip. Annotation runs in the browser, so it works with any Markdown processor and behaves the same in dev and production.",
+    "doc": "The Astro integration, for Blume and plain Astro sites. Injects one script on every page that fetches the names JSON, stamps data-quick-ref-id onto prose mentions and Python code blocks in the DOM, and wires the tooltip. Annotation runs in the browser, so it works with any Markdown processor and behaves the same in dev and production.",
     "url": "../api-reference#quickref"
   },
   "QuickRefAstroOptions": {
     "kind": "interface",
-    "doc": "Options for the Astro integration, passed to quick-ref().",
+    "doc": "Options for the Astro integration, passed to quickRef().",
     "url": "../api-reference#quickrefastrooptions"
   },
   "namesUrl": {
@@ -156,6 +156,12 @@
     "doc": "Language assumed for code blocks that carry no language marker.",
     "url": "../api-reference#quickrefclientconfig"
   },
+  "QuickRefClientConfig.exclude": {
+    "kind": "property",
+    "sig": "exclude?: string[]",
+    "doc": "Path prefixes, base path included, of pages left unannotated.",
+    "url": "../api-reference#quickrefclientconfig"
+  },
   "buildIndex": {
     "kind": "function",
     "sig": "buildIndex(ids: string[], basesRecord?: Record<string, string[]>, preferPrefixes?: string[]): SymbolIndex",
@@ -224,55 +230,7 @@
   },
   "SymbolIndex": {
     "kind": "interface",
-    "doc": "The resolution index built from the names JSON. Every resolver takes one; build it with buildIndex.",
-    "url": "../api-reference#symbolindex"
-  },
-  "SymbolIndex.ids": {
-    "kind": "property",
-    "sig": "ids: string[]",
-    "doc": "All ids, in index order; the prose resolver scans them for suffixes.",
-    "url": "../api-reference#symbolindex"
-  },
-  "SymbolIndex.idSet": {
-    "kind": "property",
-    "sig": "idSet: Set<string>",
-    "doc": "Full dotted ids, e.g. \"pathlib.Path\".",
-    "url": "../api-reference#symbolindex"
-  },
-  "SymbolIndex.shortMap": {
-    "kind": "property",
-    "sig": "shortMap: Map<string, string[]>",
-    "doc": "Final segment -> ids ending with it.",
-    "url": "../api-reference#symbolindex"
-  },
-  "SymbolIndex.suffixes": {
-    "kind": "property",
-    "sig": "suffixes?: Map<string, string | null>",
-    "doc": "Dotted suffix (two or more segments) -> the one id ending with it, or null when several ids share the suffix. Built on the first prose lookup: code annotation never needs it.",
-    "url": "../api-reference#symbolindex"
-  },
-  "SymbolIndex.members": {
-    "kind": "property",
-    "sig": "members: Map<string, Map<string, string>>",
-    "doc": "Parent id -> (member name -> defining id), for documented parents only.",
-    "url": "../api-reference#symbolindex"
-  },
-  "SymbolIndex.bases": {
-    "kind": "property",
-    "sig": "bases: Map<string, string[]>",
-    "doc": "Class id -> direct documented base class ids.",
-    "url": "../api-reference#symbolindex"
-  },
-  "SymbolIndex.memberMemo": {
-    "kind": "property",
-    "sig": "memberMemo: Map<string, string | undefined>",
-    "doc": "Memo for inherited-member lookups.",
-    "url": "../api-reference#symbolindex"
-  },
-  "SymbolIndex.preferPrefixes": {
-    "kind": "property",
-    "sig": "preferPrefixes: string[]",
-    "doc": "Id prefixes that win a short-name collision (e.g. \"mypkg.\" for a site that indexes its own package and Python stdlib ids), so extra id sources can never change an existing annotation.",
+    "doc": "The resolution index built from the names JSON. Every resolver takes one; build it with buildIndex. Its contents are private to the engine.",
     "url": "../api-reference#symbolindex"
   },
   "SnippetContext": {

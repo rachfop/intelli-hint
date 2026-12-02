@@ -136,7 +136,7 @@ Import from `quick-ref/rehype`.
 
 ### rehypeQuickRef
 
-The rehype pass. Stamps `data-api-id` onto prose mentions of API symbols at build time: inline code, and links to API pages. A mention annotates only when it resolves to one symbol; a link to an API page names its symbol even when the bare name is ambiguous.
+The rehype pass. Stamps `data-quick-ref-id` onto prose mentions of API symbols at build time: inline code, and links to API pages. A mention annotates only when it resolves to one symbol; a link to an API page names its symbol even when the bare name is ambiguous.
 
 ```ts
 rehypeQuickRef(options?: RehypeQuickRefOptions): (tree: Node, file?: PageFile) => void
@@ -159,7 +159,7 @@ const quickRefRehype = require('quick-ref/rehype');
 const dataFile = path.resolve(__dirname, 'generated/quick-ref-names.json');
 
 // In the docs plugin or preset options:
-rehypePlugins: [[quick-refRehype, { dataFile }]],
+rehypePlugins: [[quickRefRehype, { dataFile }]],
 ```
 
 ### RehypeQuickRefOptions
@@ -190,7 +190,7 @@ Import from `quick-ref/astro`.
 
 ### quickRef
 
-The Astro integration, for Blume and plain Astro sites. Injects one script on every page that fetches the names JSON, stamps `data-api-id` onto prose mentions and Python code blocks in the DOM, and wires the tooltip. Annotation runs in the browser, so it works with any Markdown processor and behaves the same in dev and production.
+The Astro integration, for Blume and plain Astro sites. Injects one script on every page that fetches the names JSON, stamps `data-quick-ref-id` onto prose mentions and Python code blocks in the DOM, and wires the tooltip. Annotation runs in the browser, so it works with any Markdown processor and behaves the same in dev and production.
 
 ```ts
 quickRef(options?: quickRef.QuickRefAstroOptions): quickRef.QuickRefIntegration
@@ -208,18 +208,18 @@ quickRef(options?: quickRef.QuickRefAstroOptions): quickRef.QuickRefIntegration
 Returns `quickRef.QuickRefIntegration`: The Astro integration to add to `integrations`.
 
 ```ts
-import quick-ref from 'quick-ref/astro';
+import quickRef from 'quick-ref/astro';
 import { defineConfig } from 'astro/config';
 
 // Serves public/quick-ref/names.json and info.json; no options needed.
 export default defineConfig({
-  integrations: [quick-ref()],
+  integrations: [quickRef()],
 });
 ```
 
 ### QuickRefAstroOptions
 
-Options for the Astro integration, passed to `quick-ref()`.
+Options for the Astro integration, passed to `quickRef()`.
 
 <TypeTable type={{
   "namesUrl": {
@@ -241,6 +241,11 @@ Options for the Astro integration, passed to `quick-ref()`.
     "type": "string[]",
     "default": "['python']",
     "description": "Language modules to enable for code annotation. Built in: \"python\"."
+  },
+  "exclude": {
+    "type": "string[]",
+    "default": "[]",
+    "description": "Route prefixes whose pages stay unannotated, under the site's base: pages for another language or another version of the API than the index describes, e.g. ['/stable/', '/api/rust/']."
   }
 }} />
 
@@ -288,6 +293,7 @@ Builds hover data from a built Sphinx or MkDocs (mkdocstrings) site: ids, kinds,
 Usage:
   quick-ref build <site-dir> [--out <dir>] [--served-at <path>] [--inventory <file>] [--no-assets]
   quick-ref assets <dir>
+  quick-ref --help | --version
 
 build   Write names.json, info.json, and quick-ref.js for a built Sphinx or
         MkDocs (mkdocstrings) site, from its objects.inv and API pages.
@@ -300,6 +306,9 @@ build   Write names.json, info.json, and quick-ref.js for a built Sphinx or
         --inventory  The objects.inv to read. Default: <site-dir>/objects.inv.
         --no-assets  Skip copying quick-ref.js.
 assets  Copy quick-ref.js into <dir>.
+
+-h, --help     Print this help. Works after a command too.
+-v, --version  Print the quick-ref version.
 ```
 
 ## Browser runtime
@@ -354,6 +363,10 @@ The resolved config the browser entry receives.
   "defaultLanguage": {
     "type": "string",
     "description": "Language assumed for code blocks that carry no language marker."
+  },
+  "exclude": {
+    "type": "string[]",
+    "description": "Path prefixes, base path included, of pages left unannotated."
   }
 }} />
 
@@ -675,49 +688,7 @@ Returns `NamesJson`: The names JSON.
 
 ### SymbolIndex
 
-The resolution index built from the names JSON. Every resolver takes one; build it with `buildIndex`.
-
-<TypeTable type={{
-  "ids": {
-    "type": "string[]",
-    "required": true,
-    "description": "All ids, in index order; the prose resolver scans them for suffixes."
-  },
-  "idSet": {
-    "type": "Set<string>",
-    "required": true,
-    "description": "Full dotted ids, e.g. \"pathlib.Path\"."
-  },
-  "shortMap": {
-    "type": "Map<string, string[]>",
-    "required": true,
-    "description": "Final segment -> ids ending with it."
-  },
-  "suffixes": {
-    "type": "Map<string, string | null>",
-    "description": "Dotted suffix (two or more segments) -> the one id ending with it, or null when several ids share the suffix. Built on the first prose lookup: code annotation never needs it."
-  },
-  "members": {
-    "type": "Map<string, Map<string, string>>",
-    "required": true,
-    "description": "Parent id -> (member name -> defining id), for documented parents only."
-  },
-  "bases": {
-    "type": "Map<string, string[]>",
-    "required": true,
-    "description": "Class id -> direct documented base class ids."
-  },
-  "memberMemo": {
-    "type": "Map<string, string | undefined>",
-    "required": true,
-    "description": "Memo for inherited-member lookups."
-  },
-  "preferPrefixes": {
-    "type": "string[]",
-    "required": true,
-    "description": "Id prefixes that win a short-name collision (e.g. \"mypkg.\" for a site that indexes its own package and Python stdlib ids), so extra id sources can never change an existing annotation."
-  }
-}} />
+The resolution index built from the names JSON. Every resolver takes one; build it with `buildIndex`. Its contents are private to the engine.
 
 ### SnippetContext
 

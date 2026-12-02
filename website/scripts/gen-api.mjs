@@ -8,7 +8,7 @@
  *    signature block and a Blume TypeTable for each function's parameters
  *    and each interface's properties.
  *  - public/quick-ref/names.json and info.json: the index and tooltip
- *    data the site's own quick-ref() integration serves, plus the real
+ *    data the site's own quickRef() integration serves, plus the real
  *    Python standard library entries in demo/python.json for the site's
  *    live examples.
  *

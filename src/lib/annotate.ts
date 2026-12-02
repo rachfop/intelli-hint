@@ -21,11 +21,21 @@ import {
   pythonSkipRegions,
 } from './python';
 
+declare const indexBrand: unique symbol;
+
+/** The brand that keeps a `SymbolIndex` opaque to callers. */
+interface IndexBrand {
+  readonly [indexBrand]: true;
+}
+
 /**
  * The resolution index built from the names JSON. Every resolver takes
- * one; build it with `buildIndex`.
+ * one; build it with `buildIndex`. Its contents are private to the engine.
  */
-export interface SymbolIndex {
+export type SymbolIndex = IndexBrand;
+
+/** What a `SymbolIndex` holds. */
+interface IndexData {
   /** All ids, in index order; the prose resolver scans them for suffixes. */
   ids: string[];
   /** Full dotted ids, e.g. "pathlib.Path". */
@@ -50,6 +60,16 @@ export interface SymbolIndex {
    * sources can never change an existing annotation.
    */
   preferPrefixes: string[];
+}
+
+function data(index: SymbolIndex): IndexData {
+  return index as unknown as IndexData;
+}
+
+/** The record's own value for `key`: inherited `Object.prototype` names
+ * such as `constructor` and `toString` never match. */
+function own(record: Record<string, string>, key: string): string | undefined {
+  return Object.prototype.hasOwnProperty.call(record, key) ? record[key] : undefined;
 }
 
 /** One prism token on a rendered code line, as theme-classic passes it. */
@@ -102,7 +122,7 @@ export function buildIndex(
     }
   }
   const bases = new Map(Object.entries(basesRecord));
-  return {
+  const built: IndexData = {
     ids,
     idSet,
     shortMap,
@@ -111,6 +131,7 @@ export function buildIndex(
     memberMemo: new Map(),
     preferPrefixes,
   };
+  return built as unknown as SymbolIndex;
 }
 
 /**
@@ -130,18 +151,18 @@ export function resolveMember(
   classId: string,
   member: string,
 ): string | undefined {
+  const { memberMemo, members, bases } = data(index);
   const memoKey = `${classId}.${member}`;
-  if (index.memberMemo.has(memoKey)) return index.memberMemo.get(memoKey);
-  index.memberMemo.set(memoKey, undefined);
-  const own = index.members.get(classId)?.get(member);
-  let found: string | undefined = own;
+  if (memberMemo.has(memoKey)) return memberMemo.get(memoKey);
+  memberMemo.set(memoKey, undefined);
+  let found: string | undefined = members.get(classId)?.get(member);
   if (!found) {
-    for (const base of index.bases.get(classId) ?? []) {
+    for (const base of bases.get(classId) ?? []) {
       found = resolveMember(index, base, member);
       if (found) break;
     }
   }
-  index.memberMemo.set(memoKey, found);
+  memberMemo.set(memoKey, found);
   return found;
 }
 
@@ -161,15 +182,16 @@ export function resolveApiName(
   aliases: Record<string, string>,
   index: SymbolIndex,
 ): string | undefined {
-  if (!name || name.length > 120 || !/^[A-Za-z_]/.test(name)) return undefined;
-  if (name.includes('.') && index.idSet.has(name)) return name;
+  const { idSet } = data(index);
+  if (!name || name.length > 120 || !/^[\p{ID_Start}_]/u.test(name)) return undefined;
+  if (name.includes('.') && idSet.has(name)) return name;
   const parts = name.split('.');
   const head = parts[0]!;
-  const aliasTarget = aliases[head];
+  const aliasTarget = own(aliases, head);
   if (aliasTarget) {
     const candidate =
       parts.length === 1 ? aliasTarget : `${aliasTarget}.${parts.slice(1).join('.')}`;
-    return index.idSet.has(candidate) ? candidate : undefined;
+    return idSet.has(candidate) ? candidate : undefined;
   }
   // No import alias: only annotate when the bare name is unambiguous, and
   // try to extend it with the remaining segments (e.g. `TensorValue.reshape`).
@@ -180,7 +202,7 @@ export function resolveApiName(
   const base = pickShortName(head, index);
   if (!base) return undefined;
   const candidate = parts.length === 1 ? base : `${base}.${parts.slice(1).join('.')}`;
-  return index.idSet.has(candidate) ? candidate : undefined;
+  return idSet.has(candidate) ? candidate : undefined;
 }
 
 /**
@@ -190,26 +212,28 @@ export function resolveApiName(
  * preferred-prefix id still wins over it.
  */
 function pickShortName(name: string, index: SymbolIndex): string | undefined {
-  const hits = index.shortMap.get(name);
+  const { shortMap, preferPrefixes } = data(index);
+  const hits = shortMap.get(name);
   if (!hits) return undefined;
   if (hits.length === 1) return hits[0];
-  const preferred = hits.filter((h) => index.preferPrefixes.some((p) => h.startsWith(p)));
+  const preferred = hits.filter((h) => preferPrefixes.some((p) => h.startsWith(p)));
   return preferred.length === 1 ? preferred[0] : undefined;
 }
 
 function proseSuffixes(index: SymbolIndex): Map<string, string | null> {
-  if (!index.suffixes) {
+  const built = data(index);
+  if (!built.suffixes) {
     const suffixes = new Map<string, string | null>();
-    for (const id of index.ids) {
+    for (const id of built.ids) {
       const segments = id.split('.');
       for (let k = 1; k < segments.length - 1; k++) {
         const suffix = segments.slice(k).join('.');
         suffixes.set(suffix, suffixes.has(suffix) ? null : id);
       }
     }
-    index.suffixes = suffixes;
+    built.suffixes = suffixes;
   }
-  return index.suffixes;
+  return built.suffixes;
 }
 
 /**
@@ -228,7 +252,7 @@ export function resolveProseMention(text: string, index: SymbolIndex): string | 
   const name = text.trim().replace(/\(\)$/, '');
   if (!name || name.length > 80 || /\s/.test(name)) return undefined;
   if (!name.includes('.')) return pickShortName(name, index);
-  if (index.idSet.has(name)) return name;
+  if (data(index).idSet.has(name)) return name;
   return proseSuffixes(index).get(name) ?? undefined;
 }
 
@@ -257,14 +281,15 @@ export function safeDecode(text: string): string {
  */
 export function resolveHref(href: string, index: SymbolIndex): string | undefined {
   if (!href || /^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(href)) return undefined;
+  const { idSet } = data(index);
   const hash = safeDecode((href.split('#')[1] || '').split('?')[0]!);
-  if (hash && index.idSet.has(hash)) return hash;
+  if (hash && idSet.has(hash)) return hash;
   if (href.startsWith('#')) return undefined;
   const pathPart = href.split(/[?#]/)[0]!.replace(/\/$/, '');
   const segment = pathPart.split('/').pop() || '';
   const last = segment.match(/^([\w.]+?)(\.mdx?)?$/);
   if (!last || (!last[2] && !last[1]!.includes('.'))) return undefined;
-  return index.idSet.has(last[1]!) ? last[1] : undefined;
+  return idSet.has(last[1]!) ? last[1] : undefined;
 }
 
 /** Whether a link leaves the site: it has a scheme or a host. */
@@ -298,31 +323,134 @@ export function resolveDotted(
   const head = parts[0]!;
   // Aliases keep their API meaning even if the name is also bound in the
   // snippet (`import json as j` then `j.dumps()`).
-  if (aliases[head]) return resolveApiName(name, aliases, index);
-  const localType = locals[head];
+  if (own(aliases, head)) return resolveApiName(name, aliases, index);
+  const localType = own(locals, head);
   if (localType) {
     if (parts.length === 1) return undefined;
     const rest = parts.slice(1).join('.');
     const direct = `${localType}.${rest}`;
-    if (index.idSet.has(direct)) return direct;
+    if (data(index).idSet.has(direct)) return direct;
     return rest.includes('.') ? undefined : resolveMember(index, localType, rest);
   }
   if (binds.has(head)) return undefined;
   return resolveApiName(name, aliases, index);
 }
 
-// Splits on bare identifier segments; dots become standalone pieces so that
-// dotted chains are always assembled by the chain walk below, whether prism
-// emits `driver`, `.`, `CPU` or one `driver.CPU` token.
-const IDENT_RE = /([A-Za-z_][A-Za-z0-9_]*)/;
-const PIECE_IDENT_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
+/**
+ * Splits code text into identifiers, number literals, and the runs
+ * between them; dots become standalone pieces so that dotted chains are
+ * always assembled by the chain walk below, whether prism emits `driver`,
+ * `.`, `CPU` or one `driver.CPU` token. A number literal is one piece, so
+ * the exponent in `2.5e-3` or the `x` in `0x1f` never reads as an
+ * identifier, and identifiers take Python's Unicode identifier characters,
+ * so `größe` is one piece.
+ */
+const CODE_SPLIT_RE = /(\.?\d(?:[eE][+-]\d|[\p{ID_Continue}.])*|[\p{ID_Start}_]\p{ID_Continue}*)/u;
+const PIECE_IDENT_RE = /^[\p{ID_Start}_]\p{ID_Continue}*$/u;
+const PIECE_NUMBER_RE = /^\.?\d/;
 const SKIP_TYPE_RE = /comment|string/;
 
-interface TokenPiece {
-  content: string;
-  token: PrismToken;
-  /** Comment/string pieces (and non-string tokens) pass through untouched. */
+/**
+ * Splits code text into the pieces `resolveCodePieces` takes.
+ *
+ * @param text Code text: one token's content or one text node's value.
+ * @returns The pieces in order, empty strings dropped.
+ */
+export function splitCode(text: string): string[] {
+  return text.split(CODE_SPLIT_RE).filter(Boolean);
+}
+
+/** One piece of code text, in source order. */
+export interface CodePiece {
+  /** The piece's text, from `splitCode`. */
+  text: string;
+  /** Comment/string pieces never resolve and break dotted chains. */
   skip: boolean;
+}
+
+/**
+ * Whether the identifier at `i` follows a member-access dot: the nearest
+ * earlier piece that is not skipped or whitespace ends in a single `.`
+ * (`).`, `].`, or a `.` after a string). Its object is a call result, a
+ * subscript, or a literal, so the identifier is an attribute of an unknown
+ * type.
+ */
+function followsDot(pieces: readonly CodePiece[], i: number): boolean {
+  let j = i - 1;
+  while (j >= 0 && (pieces[j]!.skip || !pieces[j]!.text.trim())) j--;
+  if (j < 0) return false;
+  const text = pieces[j]!.text.trimEnd();
+  if (!text.endsWith('.') || PIECE_IDENT_RE.test(text) || PIECE_NUMBER_RE.test(text)) {
+    return false;
+  }
+  // An ellipsis (`...`), whether one piece or three `.` tokens, is no
+  // member access.
+  if (text.length > 1) return text[text.length - 2] !== '.';
+  const before = pieces[j - 1];
+  return !before || before.skip || !before.text.endsWith('.');
+}
+
+/**
+ * Resolve the identifier pieces of a code run, joining `ident (. ident)*`
+ * chains and annotating each identifier with the longest prefix ending at
+ * it that resolves to a symbol. A chain that follows a member-access dot
+ * (`json` in `requests.get(url).json()`) stays cold: it names an
+ * attribute of an object the snippet never types.
+ *
+ * @param pieces The run's pieces in source order.
+ * @param ctx The snippet's binding context.
+ * @param index The resolution index.
+ * @returns One entry per piece: the symbol id of a resolved identifier,
+ *   otherwise `undefined`.
+ */
+export function resolveCodePieces(
+  pieces: readonly CodePiece[],
+  ctx: SnippetContext,
+  index: SymbolIndex,
+): Array<string | undefined> {
+  const ids = Array.from<string | undefined>({ length: pieces.length });
+  const isIdent = (k: number) => !pieces[k]!.skip && PIECE_IDENT_RE.test(pieces[k]!.text);
+  let i = 0;
+  while (i < pieces.length) {
+    if (!isIdent(i)) {
+      i++;
+      continue;
+    }
+    // Collect ident (. ident)* as far as the pieces allow.
+    const identIdx: number[] = [i];
+    let j = i + 1;
+    while (j + 1 < pieces.length && !pieces[j]!.skip && pieces[j]!.text === '.' && isIdent(j + 1)) {
+      identIdx.push(j + 1);
+      j += 2;
+    }
+    if (!followsDot(pieces, i)) {
+      let name = '';
+      for (const idx of identIdx) {
+        name = name ? `${name}.${pieces[idx]!.text}` : pieces[idx]!.text;
+        ids[idx] = resolveDotted(name, ctx.aliases, ctx.locals, ctx.binds, index);
+      }
+    }
+    i = j;
+  }
+  return ids;
+}
+
+/**
+ * An overlap test against sorted, disjoint [start, end) regions, for
+ * ranges queried in ascending start order: a cursor advances through the
+ * regions in step with the queries, so a whole block costs one pass.
+ *
+ * @param regions The regions, sorted by start.
+ * @returns Whether a range overlaps any region.
+ */
+export function regionCursor(
+  regions: ReadonlyArray<[number, number]>,
+): (start: number, end: number) => boolean {
+  let r = 0;
+  return (start, end) => {
+    while (r < regions.length && regions[r]![1] <= start) r++;
+    return r < regions.length && regions[r]![0] < end;
+  };
 }
 
 /** A Python snippet's binding structure, parsed once per snippet. */
@@ -348,13 +476,16 @@ function snippetContext(code: string, index: SymbolIndex): SnippetContext {
   let ctx = memo.get(code);
   if (ctx) return ctx;
   const aliases = parsePythonImports(code);
+  const binds = parsePythonBinds(code);
+  // A constructor call resolves like any other occurrence, so a class the
+  // snippet defines itself never types a local as the API's same-named
+  // class.
   const locals = parsePythonLocals(
     code,
     aliases,
-    (call) => resolveApiName(call, aliases, index),
-    index.idSet,
+    (call) => resolveDotted(call, aliases, {}, binds, index),
+    data(index).idSet,
   );
-  const binds = parsePythonBinds(code);
   ctx = { aliases, locals, binds };
   // Bounded: a long docs page can hold many distinct snippets, and the
   // parse is cheap to redo for one that falls out of the memo.
@@ -378,23 +509,66 @@ export function isAnnotatedLanguage(
   return isPythonLanguage(language) && languages.includes('python');
 }
 
+/** Per-snippet memo of `lineSkipMasks`, bounded like `snippetMemo`. */
+const lineMaskMemo = new Map<string, Map<string, Uint8Array>>();
+
+/**
+ * Comment/string masks for each distinct line of a snippet, keyed by the
+ * line's text: 1 marks a character inside a comment or string. Scanned
+ * over the whole snippet, so a line inside a multi-line `"""` string is
+ * masked whole. A line text that occurs more than once gets the union of
+ * its occurrences' masks, since a Line component's tokens don't say which
+ * occurrence they render.
+ */
+function lineSkipMasks(code: string): Map<string, Uint8Array> {
+  let masks = lineMaskMemo.get(code);
+  if (masks) return masks;
+  masks = new Map();
+  const inRegion = regionCursor(pythonSkipRegions(code));
+  let offset = 0;
+  for (const raw of code.split('\n')) {
+    const line = raw.replace(/\r$/, '');
+    let mask = masks.get(line);
+    if (!mask) {
+      mask = new Uint8Array(line.length);
+      masks.set(line, mask);
+    }
+    for (let k = 0; k < line.length; k++) {
+      if (inRegion(offset + k, offset + k + 1)) mask[k] = 1;
+    }
+    offset += raw.length + 1;
+  }
+  if (lineMaskMemo.size > 64) lineMaskMemo.clear();
+  lineMaskMemo.set(code, masks);
+  return masks;
+}
+
 function annotateLineTokens(
   line: PrismToken[],
+  code: string,
   ctx: SnippetContext,
   index: SymbolIndex,
   untyped = false,
 ): PrismToken[] {
   // A language Prism doesn't tokenize (pycon, ipython) arrives as plain
   // tokens with no comment/string types; find those regions by scanning
-  // the line text instead.
-  const regions = untyped
-    ? pythonSkipRegions(line.map((t) => String(t.content ?? '')).join(''))
-    : [];
-  const inRegion = (start: number, end: number) => regions.some(([a, b]) => start < b && a < end);
+  // the snippet text instead.
+  let inRegion = (_start: number, _end: number) => false;
+  if (untyped) {
+    const text = line.map((t) => String(t.content ?? '')).join('');
+    const key = text.replace(/\r?\n$/, '');
+    const mask = lineSkipMasks(code).get(key);
+    if (mask) {
+      inRegion = (start, end) => mask.subarray(start, end).includes(1);
+    } else {
+      inRegion = regionCursor(pythonSkipRegions(text));
+    }
+  }
   let offset = 0;
 
   // 1. Split each renderable token into pieces (identifiers isolated).
-  const pieces: TokenPiece[] = [];
+  //    A whole comment/string token becomes one empty skip piece.
+  const pieces: Array<CodePiece & { token: PrismToken }> = [];
   for (const token of line) {
     const tokenStart = offset;
     offset += typeof token.content === 'string' ? token.content.length : 0;
@@ -403,67 +577,23 @@ function annotateLineTokens(
       token.content.length === 0 ||
       (Array.isArray(token.types) ? token.types : [token.types]).some((t) => SKIP_TYPE_RE.test(t))
     ) {
-      pieces.push({ content: '', token, skip: true });
+      pieces.push({ text: '', token, skip: true });
       continue;
     }
     let pos = tokenStart;
-    for (const part of token.content.split(IDENT_RE)) {
-      if (part) pieces.push({ content: part, token, skip: inRegion(pos, pos + part.length) });
+    for (const part of splitCode(token.content)) {
+      pieces.push({ text: part, token, skip: inRegion(pos, pos + part.length) });
       pos += part.length;
     }
   }
 
-  // 2. Reassemble dotted chains and resolve each identifier piece.
-  const result: PrismToken[] = [];
-  let i = 0;
-  while (i < pieces.length) {
-    const piece = pieces[i]!;
-    if (piece.skip) {
-      // A whole comment/string token, or a part inside a scanned region.
-      result.push(piece.content ? { ...piece.token, content: piece.content } : piece.token);
-      i++;
-      continue;
-    }
-    if (!PIECE_IDENT_RE.test(piece.content)) {
-      result.push({ ...piece.token, content: piece.content });
-      i++;
-      continue;
-    }
-    // Collect ident (. ident)* as far as the pieces allow.
-    const identIdx: number[] = [i];
-    let j = i + 1;
-    while (
-      j + 1 < pieces.length &&
-      !pieces[j]!.skip &&
-      pieces[j]!.content === '.' &&
-      !pieces[j + 1]!.skip &&
-      PIECE_IDENT_RE.test(pieces[j + 1]!.content)
-    ) {
-      identIdx.push(j + 1);
-      j += 2;
-    }
-    // Resolve every prefix, annotating each identifier piece with the
-    // longest prefix ending at it that resolves to a symbol.
-    let name = '';
-    let k = 0;
-    for (const idx of identIdx) {
-      const part = pieces[idx]!.content;
-      name = name ? `${name}.${part}` : part;
-      const id = resolveDotted(name, ctx.aliases, ctx.locals, ctx.binds, index);
-      result.push({
-        ...pieces[idx]!.token,
-        content: part,
-        ...(id ? { apiId: id } : {}),
-      });
-      // Emit the dot piece before the next identifier, if any.
-      k++;
-      if (k < identIdx.length) {
-        result.push({ ...pieces[idx + 1]!.token, content: '.' });
-      }
-    }
-    i = j;
-  }
-  return result;
+  // 2. Resolve the identifier pieces and rebuild the tokens.
+  const ids = resolveCodePieces(pieces, ctx, index);
+  return pieces.map((piece, k) => {
+    if (!piece.text) return piece.token;
+    const id = ids[k];
+    return { ...piece.token, content: piece.text, ...(id ? { apiId: id } : {}) };
+  });
 }
 
 /**
@@ -490,7 +620,7 @@ export function annotateLines(
 ): PrismToken[] {
   if (!isAnnotatedLanguage(language, languages)) return line;
   const ctx = snippetContext(code, index);
-  return annotateLineTokens(line, ctx, index, !/^(py|python)$/i.test(language ?? ''));
+  return annotateLineTokens(line, code, ctx, index, !/^(py|python)$/i.test(language ?? ''));
 }
 
 /**

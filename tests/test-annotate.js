@@ -201,6 +201,83 @@ check('input line is never mutated', () => {
   assert.strictEqual(line.length, 1);
 });
 
+/** One prism token per piece, the way Prism splits punctuation. */
+function prismLine(parts) {
+  return parts.map((content) => ({
+    types: content.startsWith('"') ? 'string' : /^\W+$/.test(content) ? 'punctuation' : 'plain',
+    content,
+  }));
+}
+
+check('an attribute after a call, subscript, or string stays cold', () => {
+  const chainIndex = buildIndex([...IDS, 'json', 'requests.get'], BASES, PREFER);
+  const code = 'import json\nimport requests\n';
+  const run = (line) => apiIds(annotateLines(line, code, 'python', chainIndex));
+  assert.deepStrictEqual(run(flatLine('requests.get(url).json()')), ['get:requests.get']);
+  assert.deepStrictEqual(
+    run(prismLine(['requests', '.', 'get', '(', 'url', ')', '.', 'json', '(', ')'])),
+    ['get:requests.get'],
+  );
+  assert.deepStrictEqual(run(flatLine('foo().name.dumps + x[0].name')), []);
+  assert.deepStrictEqual(run(prismLine(['"a"', '.', 'name'])), []);
+  // An ellipsis is no member access.
+  assert.deepStrictEqual(run(flatLine('f(..., OrderedDict)')), [
+    'OrderedDict:collections.OrderedDict',
+  ]);
+  assert.deepStrictEqual(run(prismLine(['f', '(', '.', '.', '.', ',', ' ', 'OrderedDict'])), [
+    'OrderedDict:collections.OrderedDict',
+  ]);
+});
+
+check('number literals and Unicode identifiers split as whole pieces', () => {
+  const eIndex = buildIndex(['math.e', 'pkg.größe'], {}, []);
+  const run = (text) => apiIds(annotateLines(flatLine(text), '', 'python', eIndex));
+  assert.deepStrictEqual(run('x = 2.5e-3 + 1e5 + 0xe + .5e1j'), []);
+  assert.deepStrictEqual(run('größe = e'), ['größe:pkg.größe', 'e:math.e']);
+  assert.deepStrictEqual(
+    apiIds(annotateLines(flatLine('größe'), '', 'python', buildIndex(['math.e'], {}, []))),
+    [],
+  );
+});
+
+check('lines inside a multi-line string in an untyped block stay cold', () => {
+  const code = '>>> import json\n>>> s = """\n... dumps here\n... """\n>>> dumps\n';
+  const run = (text) =>
+    apiIds(annotateLines([{ types: 'plain', content: text }], code, 'pycon', index));
+  assert.deepStrictEqual(run('... dumps here'), []);
+  assert.deepStrictEqual(run('... """'), []);
+  assert.deepStrictEqual(run('>>> dumps'), ['dumps:json.dumps']);
+});
+
+check('regionCursor matches overlaps for ascending queries', () => {
+  const { regionCursor } = require('../lib/lib/annotate');
+  const regions = [
+    [2, 4],
+    [6, 9],
+  ];
+  const ranges = [
+    [0, 1],
+    [1, 3],
+    [3, 5],
+    [4, 6],
+    [5, 7],
+    [8, 8 + 1],
+    [9, 12],
+  ];
+  const cursor = regionCursor(regions);
+  assert.deepStrictEqual(
+    ranges.map(([s, e]) => cursor(s, e)),
+    ranges.map(([s, e]) => regions.some(([a, b]) => s < b && a < e)),
+  );
+});
+
+check('the published SymbolIndex type hides the index internals', () => {
+  const dts = fs.readFileSync(path.join(__dirname, '../lib/lib/annotate.d.ts'), 'utf8');
+  const decl = dts.slice(dts.indexOf('export type SymbolIndex'));
+  assert.ok(decl.startsWith('export type SymbolIndex = IndexBrand;'));
+  assert.ok(!/memberMemo|suffixes/.test(dts));
+});
+
 // --- python binding parsers -------------------------------------------------
 
 const { parsePythonImports, parsePythonLocals, parsePythonBinds } = require('../lib/lib/python');
@@ -241,11 +318,65 @@ check('typed assignment and multi-line with infer local types', () => {
 
 check('multi-line and async defs bind their parameters', () => {
   const code = 'async def run(\n    cfg,\n    *args,\n    x: int = 1,\n):\n    pass';
-  assert.deepStrictEqual([...parsePythonBinds(code)].sort(), ['args', 'cfg', 'x']);
+  assert.deepStrictEqual([...parsePythonBinds(code)].sort(), ['args', 'cfg', 'run', 'x']);
 });
 
 check('keyword arguments in a multi-line call are not binds', () => {
   assert.deepStrictEqual([...parsePythonBinds('run(\n    graph=1,\n)')], []);
+});
+
+check('a call followed by more expression infers no local type', () => {
+  const code = 'text = Path("a.toml").read_text()\ncfg = Path("b.toml")  # ok\n';
+  assert.deepStrictEqual(parsePythonLocals(code, {}, resolvePath, new Set()), {
+    cfg: 'pathlib.Path',
+  });
+  const withCode = 'with Path("a").open() as f:\n    pass\nwith Path("b") as g:\n    pass';
+  assert.deepStrictEqual(parsePythonLocals(withCode, {}, resolvePath, new Set()), {
+    g: 'pathlib.Path',
+  });
+});
+
+check('a method call on a constructed object leaves its target cold', () => {
+  const code = 'from pathlib import Path\ntext = Path("a.toml").read_text()\n';
+  assert.deepStrictEqual(apiIds(annotate(code, flatLine('text.name'))), []);
+});
+
+check('class and def names are the snippet own names', () => {
+  assert.deepStrictEqual(
+    [...parsePythonBinds('class Path(Base):\n    pass\ndef dumps(obj):\n    pass')].sort(),
+    ['Path', 'dumps', 'obj'],
+  );
+  // The snippet's own `dumps` and `Path` shadow the API's, and a local
+  // built from the snippet's own class takes no API type.
+  const code = 'class Path:\n    pass\ndef dumps(obj):\n    pass\ncfg = Path()\n';
+  assert.deepStrictEqual(apiIds(annotate(code, flatLine('dumps(Path(), cfg.name)'))), []);
+});
+
+check('import statements alias every as-item', () => {
+  assert.deepStrictEqual(parsePythonImports('import json as j, unittest.mock as m, os'), {
+    j: 'json',
+    m: 'unittest.mock',
+  });
+});
+
+check('def parameters after a call default still bind', () => {
+  const binds = [...parsePythonBinds('def f(a=Foo(1, 2), b, *, c: Bar = Bar()):\n    pass')];
+  assert.deepStrictEqual(binds.sort(), ['a', 'b', 'c', 'f']);
+});
+
+check('Object.prototype names are never aliases or locals', () => {
+  const index = buildIndex([...IDS, 'pkg.toString'], BASES, PREFER);
+  assert.strictEqual(resolveApiName('toString', {}, index), 'pkg.toString');
+  const code = 'from pathlib import Path\nconstructor = Path("x")\n';
+  assert.deepStrictEqual(apiIds(annotateLines(flatLine('constructor.name'), code, 'py', index)), [
+    'name:pathlib.PurePath.name',
+  ]);
+  assert.deepStrictEqual(parsePythonImports('import a as toString').toString, 'a');
+  assert.deepStrictEqual(packNames({ ids: ['constructor.x', '__proto__.y', 'toString'] }).tree, {
+    constructor: ['x'],
+    ['__proto__']: ['y'],
+    '': ['toString'],
+  });
 });
 
 // --- rehype plugin ----------------------------------------------------------
@@ -272,8 +403,8 @@ function text(value) {
 function collectApiIds(tree) {
   const found = [];
   const walk = (node) => {
-    if (node.properties && node.properties.dataApiId) {
-      found.push(`${plainText(node)}=>${node.properties.dataApiId}`);
+    if (node.properties && node.properties.dataQuickRefId) {
+      found.push(`${plainText(node)}=>${node.properties.dataQuickRefId}`);
     }
     (node.children || []).forEach(walk);
   };
@@ -432,6 +563,45 @@ check('rehype skips excluded pages', () => {
   assert.deepStrictEqual(collectApiIds(python), ['OrderedDict=>collections.OrderedDict']);
 });
 
+check('rehype exclude takes RegExps, and a g flag matches every page', () => {
+  const dataFile = tempDataFile({ ids: IDS });
+  const transform = rehype({ dataFile, exclude: [/\/api\/rust\//g] });
+  for (let k = 0; k < 3; k++) {
+    const rust = el('root', [el('p', [el('code', [text('OrderedDict')])])]);
+    transform(rust, { path: `/site/docs/api/rust/page${k}.md` });
+    assert.deepStrictEqual(collectApiIds(rust), [], `page ${k}`);
+  }
+  assert.throws(() => rehype({ dataFile, exclude: [3] }), /exclude/);
+});
+
+check('rehype picks up a regenerated dataFile', () => {
+  const dataFile = tempDataFile({ ids: ['pkg.First'] });
+  const transform = rehype({ dataFile });
+  const first = el('root', [el('p', [el('code', [text('First')])])]);
+  transform(first);
+  assert.deepStrictEqual(collectApiIds(first), ['First=>pkg.First']);
+  fs.writeFileSync(dataFile, JSON.stringify({ ids: ['pkg.Second'] }));
+  const later = new Date(Date.now() + 5000);
+  fs.utimesSync(dataFile, later, later);
+  const second = el('root', [el('p', [el('code', [text('Second')])])]);
+  transform(second);
+  assert.deepStrictEqual(collectApiIds(second), ['Second=>pkg.Second']);
+});
+
+check('options warn on an unknown name and accept Docusaurus id', () => {
+  const warnings = [];
+  const warn = console.warn;
+  console.warn = (msg) => warnings.push(msg);
+  try {
+    rehype({ dataFile: 'x.json', preferPrefix: ['pkg.'] });
+    require('../lib/docusaurus').validateOptions({ options: { id: 'default' } });
+  } finally {
+    console.warn = warn;
+  }
+  assert.strictEqual(warnings.length, 1);
+  assert.match(warnings[0], /preferPrefix/);
+});
+
 check('rehype resolves a relative dataFile against the site directory', () => {
   const siteDir = tempSite();
   fs.writeFileSync(path.join(siteDir, 'docusaurus.config.js'), 'module.exports = {};');
@@ -501,6 +671,32 @@ check('plugin with a missing index packs an empty one', () => {
   assert.deepStrictEqual(packed.tree, {});
 });
 
+// --- astro integration ------------------------------------------------------
+
+check('astro passes base-prefixed URLs and exclude to the browser config', () => {
+  const quickRef = require('../lib/astro');
+  let plugin;
+  const scripts = [];
+  quickRef({ exclude: ['/api/rust/'] }).hooks['astro:config:setup']({
+    config: { base: '/docs/' },
+    injectScript: (stage, content) => scripts.push(`${stage}: ${content}`),
+    updateConfig: ({ vite }) => {
+      plugin = vite.plugins[0];
+    },
+  });
+  const source = plugin.load(plugin.resolveId('virtual:quick-ref/config'));
+  const config = JSON.parse(source.replace(/^export default /, ''));
+  assert.deepStrictEqual(config, {
+    namesUrl: '/docs/quick-ref/names.json',
+    infoUrl: '/docs/quick-ref/info.json',
+    preferPrefixes: [],
+    languages: ['python'],
+    exclude: ['/docs/api/rust/'],
+  });
+  assert.deepStrictEqual(scripts, ["page: import 'quick-ref/astro-client';"]);
+  assert.throws(() => quickRef({ exclude: '/api/' }), /exclude/);
+});
+
 // --- shared helpers ---------------------------------------------------------
 
 const { withBase } = require('../lib/lib/options');
@@ -560,7 +756,7 @@ check('doctest prompts parse like plain source', () => {
 // --- CLI: inventory, extraction, build ------------------------------------
 
 const zlib = require('zlib');
-const { execFileSync } = require('child_process');
+const { execFileSync, spawnSync } = require('child_process');
 const { readInventory } = require('../lib/cli/inventory');
 const { extractPage } = require('../lib/cli/extract');
 const CLI = path.join(__dirname, '..', 'lib', 'cli', 'index.js');
@@ -731,6 +927,100 @@ check('quick-ref build fails clearly without an inventory', () => {
       ),
     (err) => /no inventory at/.test(String(err.stderr)),
   );
+});
+
+/** Run the CLI and return its exit status and output, without throwing. */
+function runCli(args) {
+  const { status, stdout, stderr } = spawnSync(process.execPath, [CLI, ...args], {
+    encoding: 'utf8',
+  });
+  return { status, stdout, stderr };
+}
+
+/** Assert a CLI run exits 1 with a `quick-ref:` message and no stack trace. */
+function assertCliError(run, pattern) {
+  assert.strictEqual(run.status, 1, run.stderr);
+  assert.match(run.stderr, /^quick-ref: /);
+  assert.match(run.stderr, pattern);
+  assert.doesNotMatch(run.stderr, /\n\s+at /);
+}
+
+check('quick-ref build fails clearly on a corrupt or foreign inventory', () => {
+  const site = tempSite();
+  fs.writeFileSync(path.join(site, 'objects.inv'), 'not an inventory\n');
+  assertCliError(runCli(['build', site]), /not a Sphinx inventory: the four header lines/);
+  fs.writeFileSync(path.join(site, 'objects.inv'), '# Sphinx inventory version 1\na\nb\nc\n');
+  assertCliError(runCli(['build', site]), /not a Sphinx inventory version 2/);
+  fs.writeFileSync(
+    path.join(site, 'objects.inv'),
+    '# Sphinx inventory version 2\n# Project: toy\n# Version: 1\n# zlib\nplain text',
+  );
+  assertCliError(runCli(['build', site]), /objects\.inv: inventory body is not zlib data/);
+  assertCliError(runCli(['build', site, '--inventory', site]), /is not a file/);
+});
+
+check('quick-ref build fails clearly when <site-dir> is not a directory', () => {
+  const site = tempSite();
+  fs.writeFileSync(path.join(site, 'objects.inv'), inventory(INVENTORY_LINES));
+  assertCliError(runCli(['build', path.join(site, 'objects.inv')]), /is not a directory/);
+  assertCliError(runCli(['build', path.join(site, 'missing')]), /no site directory at/);
+});
+
+check('quick-ref build rejects an option with no value', () => {
+  const site = tempSite();
+  fs.writeFileSync(path.join(site, 'objects.inv'), inventory(INVENTORY_LINES));
+  for (const option of ['--out', '--served-at', '--inventory']) {
+    assertCliError(runCli(['build', site, option]), new RegExp(`${option} needs a value\\n`));
+    assertCliError(
+      runCli(['build', site, option, '--no-assets']),
+      new RegExp(`${option} needs a value, got the option --no-assets`),
+    );
+  }
+  assert.ok(!fs.existsSync(path.join(site, 'quick-ref')));
+});
+
+check('quick-ref prints help and version on any command', () => {
+  const { version } = require('../package.json');
+  for (const args of [
+    ['-h'],
+    ['--help'],
+    ['build', '--help'],
+    ['build', 'site', '-h'],
+    ['assets', '--help'],
+  ]) {
+    const run = runCli(args);
+    assert.strictEqual(run.status, 0, `${args.join(' ')}: ${run.stderr}`);
+    assert.match(run.stdout, /^Usage:\n {2}quick-ref build <site-dir>/);
+  }
+  for (const args of [['-v'], ['--version'], ['build', '--version'], ['assets', '-v']]) {
+    const run = runCli(args);
+    assert.strictEqual(run.status, 0, `${args.join(' ')}: ${run.stderr}`);
+    assert.strictEqual(run.stdout, `${version}\n`);
+  }
+});
+
+check('quick-ref build resolves .. in --served-at and rejects paths above the root', () => {
+  const site = tempSite();
+  fs.writeFileSync(path.join(site, 'objects.inv'), inventory(INVENTORY_LINES));
+  const out = path.join(tempSite(), 'quick-ref');
+  const url = (servedAt) => {
+    execFileSync(
+      process.execPath,
+      [CLI, 'build', site, '--out', out, '--served-at', servedAt, '--no-assets'],
+      { stdio: 'pipe' },
+    );
+    return JSON.parse(fs.readFileSync(path.join(out, 'info.json'), 'utf8'))['toy.driver.Device']
+      .url;
+  };
+  assert.strictEqual(url('assets/../qi/.'), '../driver.html#toy.driver.Device');
+  assert.strictEqual(url('/assets/qi'), '../../driver.html#toy.driver.Device');
+  assert.strictEqual(url('assets/..'), 'driver.html#toy.driver.Device');
+  for (const servedAt of ['..', '../x', 'a/../../x', '/../x']) {
+    assertCliError(
+      runCli(['build', site, '--out', out, '--served-at', servedAt]),
+      /points outside the site root/,
+    );
+  }
 });
 
 // jiti (the config loader of Docusaurus, Astro, and Blume) calls a file ESM

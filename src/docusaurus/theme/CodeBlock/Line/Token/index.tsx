@@ -1,5 +1,5 @@
 /**
- * Pass-through token renderer that adds `data-api-id` to tokens annotated
+ * Pass-through token renderer that adds `data-quick-ref-id` to tokens annotated
  * by the Line override, so the hover runtime can highlight every instance
  * of the same symbol on the page and show its signature in a tooltip.
  *
@@ -31,7 +31,7 @@ export default function CodeBlockLineToken({
     <span
       {...props}
       className={clsx(className, apiId && 'quick-ref-token')}
-      data-api-id={apiId || undefined}
+      data-quick-ref-id={apiId || undefined}
     />
   );
 }

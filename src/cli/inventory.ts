@@ -42,20 +42,31 @@ const LINE_RE = /^(.+?)\s+(\S+?):(\S+)\s+(-?\d+)\s+(\S*)\s+(.*)$/;
  * own name: an entry whose anchor names a different object is an alias
  * (a re-export, an inherited member, autodoc's canonical-name duplicate),
  * and keeping aliases would make every aliased short name ambiguous.
+ *
+ * @throws Error when the buffer is not a version 2 inventory: a missing
+ *   or foreign header, or a body that does not inflate. The message
+ *   describes the file's defect, for the caller to prefix with its path.
  */
 export function readInventory(buffer: Buffer): InventoryEntry[] {
   let offset = 0;
   const header: string[] = [];
   for (let k = 0; k < 4; k++) {
     const end = buffer.indexOf(0x0a, offset);
-    if (end < 0) throw new Error('quick-ref: objects.inv header is truncated');
+    if (end < 0) throw new Error('not a Sphinx inventory: the four header lines are missing');
     header.push(buffer.subarray(offset, end).toString('utf8'));
     offset = end + 1;
   }
   if (!(header[0] ?? '').startsWith('# Sphinx inventory version 2')) {
-    throw new Error(`quick-ref: unsupported inventory format: ${header[0]}`);
+    throw new Error(
+      `not a Sphinx inventory version 2: the first line is ${JSON.stringify(header[0]!.slice(0, 80))}`,
+    );
   }
-  const body = inflateSync(buffer.subarray(offset)).toString('utf8');
+  let body: string;
+  try {
+    body = inflateSync(buffer.subarray(offset)).toString('utf8');
+  } catch (err) {
+    throw new Error(`inventory body is not zlib data (${(err as Error).message})`);
+  }
   const entries: InventoryEntry[] = [];
   const seen = new Set<string>();
   for (const line of body.split('\n')) {

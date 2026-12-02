@@ -12,23 +12,27 @@ export const DEFAULT_INFO_URL = '/quick-ref/info.json';
 
 const LANGUAGES = ['python'];
 
-/** Throws on a malformed shared option: string URLs, string-array lists,
- * and only built-in languages. */
-export function checkCommonOptions(raw: Record<string, unknown>): void {
+/**
+ * Throws on a malformed shared option: string URLs, string-array lists,
+ * and only built-in languages. Warns on an option name outside `known`,
+ * which is a typo the integration would otherwise ignore. Each caller
+ * checks `exclude` itself: the rehype pass also takes RegExps there.
+ */
+export function checkCommonOptions(raw: Record<string, unknown>, known: readonly string[]): void {
+  const unknownKeys = Object.keys(raw).filter((key) => !known.includes(key));
+  if (unknownKeys.length > 0) {
+    console.warn(
+      `quick-ref: ignoring unknown options ${JSON.stringify(unknownKeys)}; ` +
+        `known: ${JSON.stringify(known)}`,
+    );
+  }
   for (const key of ['namesUrl', 'infoUrl']) {
     if (raw[key] !== undefined && typeof raw[key] !== 'string') {
       throw new Error(`quick-ref: "${key}" must be a string`);
     }
   }
-  for (const key of ['preferPrefixes', 'languages', 'exclude']) {
-    const value = raw[key];
-    if (
-      value !== undefined &&
-      (!Array.isArray(value) || value.some((item) => typeof item !== 'string'))
-    ) {
-      throw new Error(`quick-ref: "${key}" must be an array of strings`);
-    }
-  }
+  checkStringList('preferPrefixes', raw.preferPrefixes);
+  checkStringList('languages', raw.languages);
   const unknown = ((raw.languages as string[] | undefined) ?? []).filter(
     (lang) => !LANGUAGES.includes(lang),
   );
@@ -49,4 +53,14 @@ export function withBase(url: string, base: string | undefined): string {
   const prefix = (base ?? '/').replace(/\/+$/, '');
   if (!prefix || !url.startsWith('/') || url.startsWith('//')) return url;
   return `${prefix}${url}`;
+}
+
+/** Throws unless `value` is undefined or an array of strings. */
+export function checkStringList(key: string, value: unknown): void {
+  if (
+    value !== undefined &&
+    (!Array.isArray(value) || value.some((item) => typeof item !== 'string'))
+  ) {
+    throw new Error(`quick-ref: "${key}" must be an array of strings`);
+  }
 }

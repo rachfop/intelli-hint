@@ -16,6 +16,9 @@ HTML ships with every symbol already marked.
 
 ## Install
 
+The plugin needs Docusaurus 3.8 or later: it overrides the
+`CodeBlock/Line/Token` theme component, which Docusaurus added in 3.8.
+
 ```bash
 npm install quick-ref
 ```
@@ -44,8 +47,8 @@ module.exports = {
     [
       'classic',
       {
-        docs: { rehypePlugins: [quick - refRehype] },
-        pages: { rehypePlugins: [quick - refRehype] },
+        docs: { rehypePlugins: [quickRefRehype] },
+        pages: { rehypePlugins: [quickRefRehype] },
       },
     ],
   ],
@@ -70,14 +73,14 @@ another version, such as a stable copy of the docs next to the nightly
 index, would show the wrong symbols. Exclude them from both passes: the
 plugin's [`exclude`](/api-reference#pluginoptions) takes route prefixes for
 code blocks, and the rehype pass's
-[`exclude`](/api-reference#rehypequick-refoptions) takes source paths for
+[`exclude`](/api-reference#rehypequickrefoptions) takes source paths for
 prose:
 
 ```js
 plugins: [[require.resolve('quick-ref/docusaurus'), { exclude: ['/stable/'] }]],
 // ...
 docs: {
-  rehypePlugins: [[quick-refRehype, { exclude: ['versioned_docs/'] }]],
+  rehypePlugins: [[quickRefRehype, { exclude: ['versioned_docs/'] }]],
 },
 ```
 

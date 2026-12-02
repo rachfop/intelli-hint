@@ -4,7 +4,7 @@
  * hover runtime. Shared by the Astro integration and the standalone
  * script that Sphinx, MkDocs, and any other static site load.
  */
-import { buildIndex, type SymbolIndex } from '../lib/annotate';
+import { buildIndex } from '../lib/annotate';
 import { annotateDocument, type AnnotateOptions } from './annotate-dom';
 import { isTooltipNode, startHover } from './hover';
 
@@ -20,6 +20,8 @@ export interface QuickRefClientConfig {
   languages: string[];
   /** Language assumed for code blocks that carry no language marker. */
   defaultLanguage?: string;
+  /** Path prefixes, base path included, of pages left unannotated. */
+  exclude?: string[];
 }
 
 interface NamesJson {
@@ -52,7 +54,7 @@ function bringsContent(mutation: MutationRecord): boolean {
   for (const node of Array.from(mutation.addedNodes)) {
     if (node.nodeType !== Node.ELEMENT_NODE || isTooltipNode(node)) continue;
     const el = node as Element;
-    if (el.hasAttribute('data-api-id') && el.tagName === 'SPAN') continue;
+    if (el.hasAttribute('data-quick-ref-id') && el.tagName === 'SPAN') continue;
     if (el.matches('pre, code, a') || el.querySelector('pre, code, a')) return true;
     // Highlighters replace a block's children with bare token spans.
     if (el.closest('pre')) return true;
@@ -62,14 +64,14 @@ function bringsContent(mutation: MutationRecord): boolean {
 
 /** Re-annotate after DOM changes: client-side navigation (Material's
  * instant loading, Astro view transitions) and late highlighters. */
-function observe(index: SymbolIndex, options: AnnotateOptions): void {
+function observe(annotate: () => void): void {
   let scheduled = false;
   const observer = new MutationObserver((mutations) => {
     if (scheduled || !mutations.some(bringsContent)) return;
     scheduled = true;
     requestAnimationFrame(() => {
       scheduled = false;
-      annotateDocument(index, options);
+      annotate();
     });
   });
   // The root element: client-side navigation may replace <body> itself.
@@ -98,11 +100,19 @@ export async function initQuickRef(config: QuickRefClientConfig): Promise<void> 
     languages: config.languages,
     defaultLanguage: config.defaultLanguage,
   };
+  const exclude = config.exclude ?? [];
+  // Checked on every pass: client-side navigation changes the path
+  // without reloading this script.
+  const annotate = () => {
+    if (!exclude.some((prefix) => location.pathname.startsWith(prefix))) {
+      annotateDocument(index, options);
+    }
+  };
   startHover({ infoUrl: config.infoUrl, version: data.version });
-  annotateDocument(index, options);
-  observe(index, options);
+  annotate();
+  observe(annotate);
   // Astro view transitions swap the body; the observer sees that, but the
   // event marks the swap's end, so annotate there too. Dispatched on
   // document and does not bubble.
-  document.addEventListener('astro:page-load', () => annotateDocument(index, options));
+  document.addEventListener('astro:page-load', annotate);
 }

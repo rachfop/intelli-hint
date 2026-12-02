@@ -29,19 +29,19 @@ Generate the [names JSON and info JSON](/index-files) and write both to
 
 ## Add the integration
 
-Add `quick-ref()` to `integrations` in `blume.config.ts`:
+Add `quickRef()` to `integrations` in `blume.config.ts`:
 
 ```ts
-import quick-ref from 'quick-ref/astro';
+import quickRef from 'quick-ref/astro';
 import { defineConfig } from 'blume';
 
 export default defineConfig({
-  integrations: [quick-ref()],
+  integrations: [quickRef()],
 });
 ```
 
 To serve the data files from somewhere else, pass
-[`namesUrl` and `infoUrl`](/api-reference#quick-refastrooptions). A
+[`namesUrl` and `infoUrl`](/api-reference#quickrefastrooptions). A
 root-relative URL resolves under the site's base path.
 
 The tooltip takes its colors from Blume's palette and follows the light and

@@ -128,7 +128,7 @@
    * The `:not()` keeps the rule off tokens inside `pre`, so a highlighter's
    * own token decoration (a deprecated token's strikethrough, say) survives
    * in code blocks at rest. */
-  [data-api-id]:not(pre [data-api-id]) {
+  [data-quick-ref-id]:not(pre [data-quick-ref-id]) {
     text-decoration-line: underline !important;
     text-decoration-style: dotted !important;
     text-decoration-color: var(--quick-ref-underline) !important;
@@ -143,25 +143,39 @@
   /* Code blocks: the cue waits for the pointer to enter the block, or for
    * focus to land inside it. The tokens still read as source at rest, but
    * the cursor promises the hover. See the note at the top of this file. */
-  pre [data-api-id] {
+  pre [data-quick-ref-id] {
     cursor: help;
   }
 
-  pre:hover [data-api-id],
-  pre:focus-within [data-api-id],
-  [data-api-id]:focus-visible,
-  a:focus-visible [data-api-id] {
+  pre:hover [data-quick-ref-id],
+  pre:focus-within [data-quick-ref-id] {
     text-decoration-line: underline !important;
     background-color: var(--quick-ref-wash) !important;
     border-radius: 3px;
   }
 }
 
+/* Keyboard focus opens the card on every device, including touch-primary
+ * ones with a keyboard attached (an iPad with a keyboard cover reports
+ * `hover: none`), so the focused mention wears the full cue whatever the
+ * hover capability. */
+[data-quick-ref-id]:focus-visible,
+a:focus-visible [data-quick-ref-id] {
+  text-decoration-line: underline !important;
+  text-decoration-style: dotted !important;
+  text-decoration-color: var(--quick-ref-underline) !important;
+  text-decoration-thickness: 1.5px !important;
+  text-underline-offset: 0.15em;
+  text-decoration-skip-ink: none;
+  background-color: var(--quick-ref-wash) !important;
+  border-radius: 3px;
+}
+
 /* Every mention of the symbol the card describes. It paints over the
  * cue's wash, so it carries the same weight as the cue rules above and
  * wins on document order inside a code block. */
-[data-api-id].quick-ref-hl,
-pre [data-api-id].quick-ref-hl {
+[data-quick-ref-id].quick-ref-hl,
+pre [data-quick-ref-id].quick-ref-hl {
   background-color: var(--quick-ref-highlight) !important;
   border-radius: 3px;
 }
@@ -262,11 +276,13 @@ pre [data-api-id].quick-ref-hl {
   color: var(--quick-ref-link);
 }
 
-/* Tooltips should never be reachable by the cue rules: nothing inside the
- * card opens another card. */
-@media (hover: hover) {
-  .quick-ref-tooltip [data-api-id] {
-    text-decoration-line: none;
-    cursor: auto;
-  }
+/* Nothing inside the card opens another card, so nothing inside it wears
+ * the cue. The browser annotator scans every `code` on the page, and a
+ * pass that runs while the card is open stamps `data-quick-ref-id` on the card's
+ * name. The cue rules flag their paint `!important`, so this rule does
+ * too, and its id selector outranks them. */
+#quick-ref-tooltip [data-quick-ref-id] {
+  text-decoration-line: none !important;
+  background-color: transparent !important;
+  cursor: auto;
 }

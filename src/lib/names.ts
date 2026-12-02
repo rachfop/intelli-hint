@@ -30,12 +30,17 @@ export interface PackedNames {
  * @returns The packed form, with `bases` and `version` carried over.
  */
 export function packNames(names: NamesJson): PackedNames {
-  const tree: Record<string, string[]> = {};
+  // A Map, so a parent named `constructor` or `__proto__` is an ordinary
+  // key; Object.fromEntries then defines each as an own property.
+  const tree = new Map<string, string[]>();
   for (const id of names.ids) {
     const dot = id.lastIndexOf('.');
-    (tree[dot < 0 ? '' : id.slice(0, dot)] ??= []).push(id.slice(dot + 1));
+    const parent = dot < 0 ? '' : id.slice(0, dot);
+    const bucket = tree.get(parent);
+    if (bucket) bucket.push(id.slice(dot + 1));
+    else tree.set(parent, [id.slice(dot + 1)]);
   }
-  return { tree, bases: names.bases, version: names.version };
+  return { tree: Object.fromEntries(tree), bases: names.bases, version: names.version };
 }
 
 /**

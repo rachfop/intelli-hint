@@ -76,17 +76,17 @@ for (const site of SITES) {
   });
   const annotations = (scope, inCode = null) =>
     page.$$eval(
-      `${scope} [data-api-id]`,
+      `${scope} [data-quick-ref-id]`,
       (els, inCode) =>
         els
           .filter((e) => inCode === null || !!e.closest('pre') === inCode)
-          .map((e) => `${e.textContent.trim()}=>${e.getAttribute('data-api-id')}`),
+          .map((e) => `${e.textContent.trim()}=>${e.getAttribute('data-quick-ref-id')}`),
       inCode,
     );
 
   await page.goto(`${base}/${site.guide}`);
   await page
-    .waitForSelector('[data-api-id]', { state: 'attached', timeout: 10000 })
+    .waitForSelector('[data-quick-ref-id]', { state: 'attached', timeout: 10000 })
     .catch((err) => {
       throw new Error(
         `${site.name}: no annotations (${problems.join(' || ') || 'no console output'})`,
@@ -112,12 +112,12 @@ for (const site of SITES) {
     prose.join(' | '),
   );
   const inChrome = await page.$$eval(
-    'nav [data-api-id], aside [data-api-id], .md-nav [data-api-id], .toc-tree [data-api-id]',
+    'nav [data-quick-ref-id], aside [data-quick-ref-id], .md-nav [data-quick-ref-id], .toc-tree [data-quick-ref-id]',
     (els) => els.length,
   );
   check('navigation chrome stays plain', inChrome === 0, `${inChrome} in chrome`);
 
-  await page.locator('pre [data-api-id="toyapi.driver.Accelerator"]').first().hover();
+  await page.locator('pre [data-quick-ref-id="toyapi.driver.Accelerator"]').first().hover();
   await page
     .waitForSelector('.quick-ref-tooltip .quick-ref-sig', { timeout: 5000 })
     .catch(() => {});
@@ -138,7 +138,11 @@ for (const site of SITES) {
     tip?.href === `${base}/${site.nested}#toyapi.driver.Accelerator`,
     tip?.href,
   );
-  check('tooltip has role=tooltip', tip?.role === 'tooltip');
+  check(
+    'the card holding a link has no role=tooltip',
+    tip !== null && tip.role === null,
+    tip?.role,
+  );
   const highlighted = await page.$$eval('.quick-ref-hl', (els) => els.length);
   check('every instance highlighted', highlighted >= 2, `${highlighted}`);
   await page.keyboard.press('Escape');
@@ -147,7 +151,7 @@ for (const site of SITES) {
   // A host stylesheet that decorates a token itself (a deprecated API's
   // strikethrough) must survive at rest; entering the block hands the
   // decoration to the cue.
-  const struck = 'pre [data-api-id="toyapi.driver.Device.id"]';
+  const struck = 'pre [data-quick-ref-id="toyapi.driver.Device.id"]';
   await page.mouse.move(0, 0);
   await page.addStyleTag({ content: `${struck} { text-decoration: line-through; }` });
   const atRest = await page.$eval(struck, (el) => getComputedStyle(el).textDecorationLine);
@@ -159,7 +163,7 @@ for (const site of SITES) {
   await page.mouse.move(0, 0);
   await page
     .locator(
-      'main a:has([data-api-id]), main a[data-api-id], article a:has([data-api-id]), article a[data-api-id]',
+      'main a:has([data-quick-ref-id]), main a[data-quick-ref-id], article a:has([data-quick-ref-id]), article a[data-quick-ref-id]',
     )
     .first()
     .focus();
@@ -173,7 +177,7 @@ for (const site of SITES) {
   check('keyboard focus opens the tooltip', described !== null, described ?? 'none');
 
   await page.goto(`${base}/${site.nested}`);
-  await page.waitForSelector('[data-api-id]', { state: 'attached', timeout: 10000 });
+  await page.waitForSelector('[data-quick-ref-id]', { state: 'attached', timeout: 10000 });
   const nested = await annotations('body');
   check('nested page finds its data', nested.length > 0, `${nested.length} annotations`);
   check(
@@ -204,12 +208,12 @@ for (const site of SITES) {
   const problems = [];
   page.on('pageerror', (e) => problems.push(String(e)));
   await page.goto(`${base}/index.html`);
-  await page.waitForSelector('[data-api-id]', { state: 'attached', timeout: 10000 });
+  await page.waitForSelector('[data-quick-ref-id]', { state: 'attached', timeout: 10000 });
   const ids = (selector) =>
-    page.$$eval(`${selector} [data-api-id]`, (els) =>
-      els.map((e) => `${e.textContent.trim()}=>${e.getAttribute('data-api-id')}`),
+    page.$$eval(`${selector} [data-quick-ref-id]`, (els) =>
+      els.map((e) => `${e.textContent.trim()}=>${e.getAttribute('data-quick-ref-id')}`),
     );
-  const idOf = (selector) => page.$eval(selector, (e) => e.getAttribute('data-api-id'));
+  const idOf = (selector) => page.$eval(selector, (e) => e.getAttribute('data-quick-ref-id'));
   const ec = await ids('#ec');
   check(
     'Expressive Code lines parse as separate lines',
@@ -251,6 +255,211 @@ for (const site of SITES) {
   check('the tooltip closes when focus moves on', (await page.$('.quick-ref-tooltip')) === null);
   check('no page errors', problems.length === 0, problems.join(' || '));
   await page.close();
+
+  // Each case below gets a fresh page, so no tooltip, focus, or cached
+  // info JSON carries over from the case before it.
+  const open = async (route) => {
+    const p = await browser.newPage({ viewport: { width: 1200, height: 900 } });
+    p.problems = [];
+    p.on('pageerror', (e) => p.problems.push(String(e)));
+    if (route) await p.route('**/info.json*', route);
+    await p.goto(`${base}/index.html`);
+    await p.waitForSelector('#here code[data-quick-ref-id]', { state: 'attached', timeout: 10000 });
+    return p;
+  };
+  const tipOf = (p) => p.$('.quick-ref-tooltip');
+  const activeId = (p) =>
+    p.evaluate(() => document.activeElement?.id || document.activeElement?.tagName);
+  /** Keyboard-focus the `#here` mention, which opens its tooltip. */
+  const focusHere = async (p) => {
+    await p.focus('#out');
+    await p.keyboard.press('Tab');
+    await p.waitForSelector('.quick-ref-tooltip .quick-ref-link', { timeout: 3000 });
+  };
+  const hoverAndSettle = async (p, selector) => {
+    await p.mouse.move(0, 0);
+    await p.locator(selector).first().hover();
+    await p.waitForTimeout(400);
+  };
+
+  console.log('\n== keyboard and screen readers');
+  {
+    const p = await open();
+    await focusHere(p);
+    const aria = await p.evaluate(() => ({
+      link: document.querySelector('#here')?.getAttribute('aria-describedby'),
+      code: document.querySelector('#here code')?.getAttribute('aria-describedby'),
+      role: document.querySelector('.quick-ref-tooltip')?.getAttribute('role'),
+    }));
+    check(
+      'the focused link carries aria-describedby',
+      aria.link === 'quick-ref-tooltip' && aria.code == null,
+      JSON.stringify(aria),
+    );
+    check('the card holding a link has no role=tooltip', aria.role == null, aria.role);
+
+    await p.keyboard.press('Tab');
+    await p.keyboard.press('Escape');
+    check(
+      'Escape on the tooltip link returns focus to the mention',
+      (await activeId(p)) === 'here',
+    );
+    await p.waitForTimeout(100);
+    check('Escape on the tooltip link closes the tooltip', (await tipOf(p)) === null);
+
+    // The next element in document order is hidden: Tab skips it.
+    await p.evaluate(() => {
+      document.querySelector('#after').style.display = 'none';
+    });
+    await focusHere(p);
+    await p.keyboard.press('Tab');
+    await p.keyboard.press('Tab');
+    const next = await p.evaluate(() => document.activeElement?.matches('pre[tabindex]'));
+    check('Tab from the tooltip skips a hidden element', next === true, await activeId(p));
+
+    // Nothing tabbable after the mention: focus returns to it.
+    await p.evaluate(() => {
+      document.querySelector('.expressive-code').inert = true;
+    });
+    await focusHere(p);
+    await p.keyboard.press('Tab');
+    await p.keyboard.press('Tab');
+    check('Tab from the last mention returns to the mention', (await activeId(p)) === 'here');
+    await p.waitForTimeout(100);
+    check('the tooltip closes when Tab returns to the mention', (await tipOf(p)) === null);
+    check('no page errors', p.problems.length === 0, p.problems.join(' || '));
+    await p.close();
+  }
+
+  console.log('\n== client-side navigation');
+  {
+    const p = await open();
+    await hoverAndSettle(p, '#here code');
+    check('hover opens the tooltip', (await tipOf(p)) !== null);
+    // A single-page app swaps the page body without moving the pointer.
+    await p.evaluate(() => {
+      document.querySelector('main').innerHTML = '<h1>Another page</h1>';
+    });
+    await p.waitForTimeout(100);
+    check('the tooltip closes when its mention is removed', (await tipOf(p)) === null);
+    await p.close();
+  }
+  {
+    const p = await open();
+    await focusHere(p);
+    await p.evaluate(() => document.querySelector('#here').closest('p').remove());
+    await p.waitForTimeout(100);
+    check('a focus-opened tooltip closes when its mention is removed', (await tipOf(p)) === null);
+    await p.close();
+  }
+  {
+    const p = await open();
+    await p.evaluate(() => history.pushState({}, '', '#elsewhere'));
+    await hoverAndSettle(p, '#here code');
+    await p.evaluate(() => history.back());
+    await p.waitForTimeout(200);
+    check('Back closes the tooltip', (await tipOf(p)) === null);
+    await p.close();
+  }
+
+  console.log('\n== malformed info');
+  {
+    const p = await open((r) =>
+      r.fulfill({
+        contentType: 'application/json',
+        body: JSON.stringify({ 'toy.graph.Graph': { kind: 5, sig: null, doc: ['x'], url: {} } }),
+      }),
+    );
+    await hoverAndSettle(p, '#here code');
+    const text = await p.$eval('.quick-ref-tooltip', (el) => el.innerText).catch(() => null);
+    check(
+      'an entry with non-string fields renders only its name',
+      text?.trim() === 'toy.graph.Graph',
+      text,
+    );
+    // `constructor` is inherited by every object, not an entry.
+    await p.evaluate(() => {
+      const code = document.createElement('code');
+      code.id = 'ctor';
+      code.setAttribute('data-quick-ref-id', 'constructor');
+      code.textContent = 'constructor';
+      document.querySelector('#end').append(code);
+    });
+    await hoverAndSettle(p, '#ctor');
+    const ctor = await p.$eval('.quick-ref-tooltip', (el) => el.innerText).catch(() => null);
+    check('an inherited key renders as a missing entry', ctor?.trim() === 'constructor', ctor);
+    check('no page errors', p.problems.length === 0, p.problems.join(' || '));
+    await p.close();
+  }
+
+  console.log('\n== info JSON failure');
+  {
+    let requests = 0;
+    const p = await open((r) => {
+      requests++;
+      return r.fulfill({ status: 404 });
+    });
+    for (const selector of ['#here code', '#callout', '#ec [data-quick-ref-id]', '#here code']) {
+      await hoverAndSettle(p, selector);
+    }
+    check('a 404 is not refetched on every hover', requests === 1, `${requests} requests`);
+    check('the tooltip still opens without info', (await tipOf(p)) !== null);
+    // Past the retry window, the next hover asks again.
+    await p.evaluate(() => {
+      const now = Date.now;
+      Date.now = () => now() + 60_000;
+    });
+    await hoverAndSettle(p, '#callout');
+    check('a failed fetch is retried later', requests === 2, `${requests} requests`);
+    await p.close();
+  }
+
+  console.log('\n== hover capability');
+  {
+    const p = await open();
+    const cdp = await p.context().newCDPSession(p);
+    // Touch emulation flips `(hover: hover)` to false at runtime.
+    await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
+    await hoverAndSettle(p, '#here code');
+    check('no hover tooltip once the device stops hovering', (await tipOf(p)) === null);
+    await focusHere(p);
+    const cue = await p.$eval('#here code', (el) => {
+      const s = getComputedStyle(el);
+      return `${s.textDecorationLine} ${s.textDecorationStyle}`;
+    });
+    check('keyboard focus shows the cue without hover', cue === 'underline dotted', cue);
+    await p.keyboard.press('Escape');
+    await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false });
+    await hoverAndSettle(p, '#callout');
+    check('hover tooltips return with a hovering pointer', (await tipOf(p)) !== null);
+    await p.close();
+  }
+
+  console.log('\n== tooltip contents');
+  {
+    const p = await open();
+    await hoverAndSettle(p, '#here code');
+    // New content makes the annotator scan every <code> on the page again,
+    // the tooltip's own included.
+    await p.evaluate(() => {
+      const para = document.createElement('p');
+      para.innerHTML = '<code>TensorType</code>';
+      document.querySelector('main').append(para);
+    });
+    await p.waitForTimeout(200);
+    const inTip = await p.$$eval('.quick-ref-tooltip [data-quick-ref-id]', (els) =>
+      els.map((el) => {
+        const s = getComputedStyle(el);
+        return `${s.textDecorationLine} ${s.backgroundColor}`;
+      }),
+    );
+    check(
+      'annotated code inside the tooltip wears no cue',
+      inTip.every((style) => style === 'none rgba(0, 0, 0, 0)'),
+      inTip.join(' | ') || 'none annotated',
+    );
+    await p.close();
+  }
   server.close();
 }
 

@@ -1,6 +1,6 @@
 /**
  * Mounts the shared browser hover runtime on a Docusaurus site. Code
- * blocks and prose mentions already carry `data-api-id` from the build
+ * blocks and prose mentions already carry `data-quick-ref-id` from the build
  * (theme components and the rehype pass), so the runtime only attaches
  * its document-level listeners; nothing here re-renders.
  */

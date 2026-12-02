@@ -1,6 +1,6 @@
 /**
  * Rehype plugin that marks inline code mentions of API symbols with
- * `data-api-id`, so the hover runtime can highlight all instances of a
+ * `data-quick-ref-id`, so the hover runtime can highlight all instances of a
  * symbol on a page and show its signature in a tooltip, including prose
  * mentions outside code blocks, like Verso does for Lean docs.
  *
@@ -12,8 +12,7 @@
  * is authoritative even when the bare name is ambiguous.
  */
 import path from 'path';
-import { existsSync, readFileSync } from 'fs';
-import { visit } from 'unist-util-visit';
+import { existsSync, readFileSync, statSync } from 'fs';
 import type { Node, Parent } from 'unist';
 import { checkCommonOptions } from './lib/options';
 import {
@@ -53,6 +52,21 @@ interface HastElement extends Node {
   tagName?: string;
   properties?: Record<string, unknown>;
   children?: Node[];
+}
+
+/**
+ * Calls `fn` on every element under `tree`, `tree` included, depth first
+ * in document order, with the element's parent.
+ */
+function visitElements(
+  tree: Node,
+  fn: (node: HastElement, parent: Parent | undefined) => void,
+  parent?: Parent,
+): void {
+  if (tree.type === 'element') fn(tree as HastElement, parent);
+  const children = (tree as Parent).children;
+  if (!Array.isArray(children)) return;
+  for (const child of children) visitElements(child, fn, tree as Parent);
 }
 
 /** The page being transformed, as unified passes it. */
@@ -98,7 +112,7 @@ function plainText(node: HastElement): string {
 }
 
 /**
- * The rehype pass. Stamps `data-api-id` onto prose mentions of API symbols
+ * The rehype pass. Stamps `data-quick-ref-id` onto prose mentions of API symbols
  * at build time: inline code, and links to API pages. A mention annotates
  * only when it resolves to one symbol; a link to an API page names its
  * symbol even when the bare name is ambiguous.
@@ -112,7 +126,7 @@ function plainText(node: HastElement): string {
  * const dataFile = path.resolve(__dirname, 'generated/quick-ref-names.json');
  *
  * // In the docs plugin or preset options:
- * rehypePlugins: [[quick-refRehype, { dataFile }]],
+ * rehypePlugins: [[quickRefRehype, { dataFile }]],
  * ```
  */
 function rehypeQuickRef(
@@ -121,7 +135,7 @@ function rehypeQuickRef(
   if (typeof options !== 'object' || options === null) {
     throw new Error('quick-ref: rehype options must be an object');
   }
-  checkCommonOptions(options as Record<string, unknown>);
+  checkCommonOptions(options as Record<string, unknown>, ['dataFile', 'preferPrefixes', 'exclude']);
   if (options.dataFile !== undefined && typeof options.dataFile !== 'string') {
     throw new Error('quick-ref: rehype "dataFile" must be a path');
   }
@@ -133,41 +147,53 @@ function rehypeQuickRef(
     throw new Error('quick-ref: rehype "exclude" must be an array of strings or RegExps');
   }
   const dataFile = options.dataFile ?? 'static/quick-ref/names.json';
+  // A `g` or `y` RegExp keeps its position between test() calls, which
+  // would skip every other page; the copies match from the start.
+  const rules = exclude.map((rule) =>
+    typeof rule === 'string' ? rule : new RegExp(rule.source, rule.flags.replace(/[gy]/g, '')),
+  );
 
   // One index per resolved data path, loaded on first use: a relative path
-  // can only be resolved once a page reveals where the site lives.
-  const indexes = new Map<string, SymbolIndex | null>();
+  // can only be resolved once a page reveals where the site lives. An
+  // entry is rebuilt when the file's modification time changes, so a dev
+  // server picks up a regenerated names JSON.
+  const indexes = new Map<string, { mtime: number; index: SymbolIndex | null }>();
   const indexFor = (file: PageFile | undefined): SymbolIndex | null => {
     const base = path.isAbsolute(dataFile)
       ? ''
       : ((file?.path && findSiteDir(path.resolve(file.path))) ?? process.cwd());
     const resolved = path.resolve(base, dataFile);
-    if (!indexes.has(resolved)) {
-      let ids: unknown;
-      try {
-        ids = JSON.parse(readFileSync(resolved, 'utf-8')).ids;
-      } catch {
-        // Index not generated yet (e.g. first run before the docs
-        // prebuild): annotate nothing; the build must not fail on it.
-        console.warn(
-          `quick-ref: rehype dataFile "${resolved}" not readable; ` +
-            'prose mentions stay unannotated until the index is generated.',
-        );
-      }
-      indexes.set(
-        resolved,
-        Array.isArray(ids) && ids.length > 0
-          ? buildIndex(ids as string[], {}, options.preferPrefixes ?? [])
-          : null,
+    let mtime = -1;
+    try {
+      mtime = statSync(resolved).mtimeMs;
+    } catch {
+      // Missing: mtime -1 caches the empty index until the file appears.
+    }
+    const cached = indexes.get(resolved);
+    if (cached && cached.mtime === mtime) return cached.index;
+    let ids: unknown;
+    try {
+      ids = JSON.parse(readFileSync(resolved, 'utf-8')).ids;
+    } catch {
+      // Index not generated yet (e.g. first run before the docs
+      // prebuild): annotate nothing; the build must not fail on it.
+      console.warn(
+        `quick-ref: rehype dataFile "${resolved}" not readable; ` +
+          'prose mentions stay unannotated until the index is generated.',
       );
     }
-    return indexes.get(resolved) ?? null;
+    const index =
+      Array.isArray(ids) && ids.length > 0
+        ? buildIndex(ids as string[], {}, options.preferPrefixes ?? [])
+        : null;
+    indexes.set(resolved, { mtime, index });
+    return index;
   };
   const excluded = (file: PageFile | undefined): boolean => {
     const page = file?.path?.split(path.sep).join('/');
     return (
       !!page &&
-      exclude.some((rule) => (typeof rule === 'string' ? page.includes(rule) : rule.test(page)))
+      rules.some((rule) => (typeof rule === 'string' ? page.includes(rule) : rule.test(page)))
     );
   };
 
@@ -184,33 +210,28 @@ function rehypeQuickRef(
     // docs begin right below it, so marking it with the hover affordance
     // is noise. Collect everything inside a heading and skip both passes.
     const inHeading = new WeakSet<Node>();
-    visit(tree, 'element', (node: HastElement) => {
-      if (!node?.tagName || !/^h[1-6]$/.test(node.tagName)) return;
-      visit(node, 'element', (child: HastElement) => {
+    visitElements(tree, (node) => {
+      if (!node.tagName || !/^h[1-6]$/.test(node.tagName)) return;
+      visitElements(node, (child) => {
         inHeading.add(child);
       });
     });
 
     // Pass 1: links.
-    visit(tree, 'element', (node: HastElement) => {
-      if (!node || node.tagName !== 'a' || inHeading.has(node)) return;
+    visitElements(tree, (node) => {
+      if (node.tagName !== 'a' || inHeading.has(node)) return;
       const href = node.properties && node.properties.href;
       const id = typeof href === 'string' ? resolveHref(href, index) : undefined;
       const external = typeof href === 'string' && isExternalHref(href);
       let annotated = false;
-      visit(node, 'element', (child: HastElement, _ci, parent) => {
-        if (
-          !child ||
-          !isMentionElement(child) ||
-          !parent ||
-          (parent as HastElement).tagName === 'pre'
-        ) {
+      visitElements(node, (child, parent) => {
+        if (!isMentionElement(child) || !parent || (parent as HastElement).tagName === 'pre') {
           return;
         }
         if (id || external) linked.add(child);
-        if (id && !child.properties?.dataApiId) {
+        if (id && !child.properties?.dataQuickRefId) {
           child.properties = child.properties ?? {};
-          child.properties.dataApiId = id;
+          child.properties.dataQuickRefId = id;
           annotated = true;
         }
       });
@@ -222,29 +243,28 @@ function rehypeQuickRef(
         const text = plainText(node).trim().replace(/\(\)$/, '');
         if (text === id || text === id.split('.').pop()) {
           node.properties = node.properties ?? {};
-          node.properties.dataApiId = id;
+          node.properties.dataQuickRefId = id;
         }
       }
     });
 
     // Pass 2: plain mentions resolved by name.
-    visit(tree, 'element', (node: HastElement, _index, parent: Parent) => {
+    visitElements(tree, (node, parent) => {
       if (
-        !node ||
         !isMentionElement(node) ||
         !parent ||
         (parent as HastElement).tagName === 'pre' ||
         inHeading.has(node)
       )
         return;
-      if (linked.has(node) || node.properties?.dataApiId) return;
+      if (linked.has(node) || node.properties?.dataQuickRefId) return;
       if (!node.children || node.children.length === 0) return;
       const text = plainText(node).trim();
       if (!text) return;
       const id = resolveProseMention(text, index);
       if (id) {
         node.properties = node.properties ?? {};
-        node.properties.dataApiId = id;
+        node.properties.dataQuickRefId = id;
       }
     });
   };

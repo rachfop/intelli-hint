@@ -49,8 +49,9 @@ npm install quick-ref
 The [docs site](https://rachfop.github.io/quick-ref/) has a full setup page
 for each generator. The short versions:
 
-**Docusaurus.** Put `names.json` and `info.json` in `static/quick-ref/`, then
-register the plugin for code blocks and the rehype pass for prose:
+**Docusaurus 3.8 or later.** Put `names.json` and `info.json` in
+`static/quick-ref/`, then register the plugin for code blocks and the rehype
+pass for prose:
 
 ```js
 const quickRefRehype = require('quick-ref/rehype');
@@ -61,8 +62,8 @@ module.exports = {
     [
       'classic',
       {
-        docs: { rehypePlugins: [quick - refRehype] },
-        pages: { rehypePlugins: [quick - refRehype] },
+        docs: { rehypePlugins: [quickRefRehype] },
+        pages: { rehypePlugins: [quickRefRehype] },
       },
     ],
   ],
@@ -73,9 +74,9 @@ module.exports = {
 integration:
 
 ```ts
-import quick-ref from 'quick-ref/astro';
+import quickRef from 'quick-ref/astro';
 
-export default defineConfig({ integrations: [quick-ref()] });
+export default defineConfig({ integrations: [quickRef()] });
 ```
 
 **Sphinx.** Load the script in `conf.py`, then build the data after each
