@@ -418,7 +418,7 @@ check('a plain path segment is a page, not a symbol', () => {
   const index = buildIndex(['collections.OrderedDict', 'pathlib.Path'], {}, []);
   assert.strictEqual(resolveHref('/collections/', index), undefined);
   assert.strictEqual(resolveHref('/api/pathlib.Path/', index), 'pathlib.Path');
-  assert.strictEqual(resolveHref('collections.md', index), 'collections');
+  assert.strictEqual(resolveHref('pathlib.Path.md', index), 'pathlib.Path');
 });
 
 check('rehype skips excluded pages', () => {
