@@ -87,7 +87,7 @@ export function pythonSkipRegions(code: string): Array<[number, number]> {
  * line-based parsers below see `from m import (\n    A,\n    B,\n)` and
  * a `def` whose parameters span several lines as one statement.
  */
-function logicalLines(code: string): string[] {
+export function logicalLines(code: string): string[] {
   // Doctest prompts (`>>> `, `... `) are blanked so the statements behind
   // them parse like plain source.
   const chars = code.replace(/^(>>>|\.\.\.)( |$)/gm, (m) => ' '.repeat(m.length)).split('');
@@ -128,7 +128,7 @@ function logicalLines(code: string): string[] {
  * are already blanked in a logical line, so brackets inside them never
  * count.
  */
-function closingBracket(line: string, open: number): number {
+export function closingBracket(line: string, open: number): number {
   let depth = 0;
   for (let k = open; k < line.length; k++) {
     const ch = line[k];
@@ -142,7 +142,7 @@ function closingBracket(line: string, open: number): number {
 }
 
 /** Split on the commas outside any brackets: `a=Foo(1, 2), b` is two items. */
-function splitTopLevel(text: string): string[] {
+export function splitTopLevel(text: string): string[] {
   const items: string[] = [];
   let depth = 0;
   let start = 0;

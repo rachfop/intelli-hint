@@ -164,7 +164,7 @@ namespace intelliHint {
      */
     preferPrefixes?: string[];
     /**
-     * Language modules to enable for code annotation. Built in: `"python"`.
+     * Language modules to enable for code annotation. Built in: `"python"`, `"mojo"`.
      * @default ['python']
      */
     languages?: string[];

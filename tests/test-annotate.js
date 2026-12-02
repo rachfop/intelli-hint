@@ -379,6 +379,128 @@ check('Object.prototype names are never aliases or locals', () => {
   });
 });
 
+// --- mojo -------------------------------------------------------------------
+
+const MOJO_IDS = [
+  'std.collections.list.List',
+  'std.collections.list.List.append',
+  'std.builtin.int.Int',
+  'std.math.math.sqrt',
+  'gpu.host.device_context.DeviceContext',
+  'gpu.host.device_context.DeviceContext.enqueue_function',
+  'algorithm.functional.vectorize',
+  'kernels.layout.width',
+];
+const mojoIndex = buildIndex(MOJO_IDS, {}, []);
+const MOJO = ['python', 'mojo'];
+
+function annotateMojo(code, text) {
+  return apiIds(annotateLines(flatLine(text), code, 'mojo', mojoIndex, MOJO));
+}
+
+check('mojo code blocks are annotated only when enabled', () => {
+  assert.strictEqual(isAnnotatedLanguage('mojo'), false);
+  assert.ok(isAnnotatedLanguage('mojo', MOJO));
+  assert.ok(isAnnotatedLanguage('🔥', ['mojo']));
+  assert.strictEqual(isAnnotatedLanguage('python', ['mojo']), false);
+  const line = flatLine('vectorize');
+  assert.strictEqual(annotateLines(line, 'vectorize', 'mojo', mojoIndex), line);
+});
+
+check('mojo imports name ids through package re-exports', () => {
+  const code = 'from std.collections import List\nvar xs = List[Int]()\nxs.append(1)\n';
+  assert.deepStrictEqual(annotateMojo(code, 'var xs = List[Int]()'), [
+    'List:std.collections.list.List',
+    'Int:std.builtin.int.Int',
+  ]);
+  // The typed local resolves its members through the re-exported type.
+  assert.deepStrictEqual(annotateMojo(code, 'xs.append(1)'), [
+    'append:std.collections.list.List.append',
+  ]);
+});
+
+check('a mojo module alias reaches re-exported functions', () => {
+  const code = 'import std.math as m\nvar r = m.sqrt(2.0)\n';
+  assert.deepStrictEqual(annotateMojo(code, 'm.sqrt(2.0)'), ['sqrt:std.math.math.sqrt']);
+});
+
+check('a declared mojo var takes its type', () => {
+  const code =
+    'from gpu.host import DeviceContext\nvar ctx: DeviceContext\nctx.enqueue_function()\n';
+  assert.deepStrictEqual(annotateMojo(code, 'ctx.enqueue_function()'), [
+    'enqueue_function:gpu.host.device_context.DeviceContext.enqueue_function',
+  ]);
+});
+
+check('mojo parameters and declarations stay the snippet own names', () => {
+  const code =
+    'fn scale[width: Int, //](mut x: Int, out result: Int):\n' +
+    '    vectorize(width)\n' +
+    'struct Int:\n    pass\n';
+  // `width` is a compile-time parameter here, not kernels.layout.width, and
+  // the snippet's own `Int` is not the standard library's.
+  assert.deepStrictEqual(annotateMojo(code, 'vectorize(width)'), [
+    'vectorize:algorithm.functional.vectorize',
+  ]);
+  assert.deepStrictEqual(annotateMojo(code, 'x: Int'), []);
+});
+
+check('mojo binds cover fn, struct, trait, var, comptime, and conventions', () => {
+  const { parseMojoBinds } = require('../lib/lib/mojo');
+  const binds = parseMojoBinds(
+    [
+      'fn copy[T: Copyable, //, n: Int = 4](ref [o] src: T, owned dst: T, *rest: Int) -> T:',
+      'struct Pair[K: KeyElement, V: Copyable](Copyable):',
+      'trait Shape:',
+      'var a, b = 1, 2',
+      'comptime N = 8',
+      'alias Width = 4',
+      'for ref item in items:',
+      'with open(p) as f:',
+    ].join('\n'),
+  );
+  for (const name of [
+    'copy',
+    'T',
+    'n',
+    'src',
+    'dst',
+    'rest',
+    'Pair',
+    'K',
+    'V',
+    'Shape',
+    'a',
+    'b',
+    'N',
+    'Width',
+    'item',
+    'f',
+  ]) {
+    assert.ok(binds.has(name), name);
+  }
+  for (const name of ['ref', 'owned', 'o', 'Copyable', 'Int']) {
+    assert.ok(!binds.has(name), name);
+  }
+});
+
+check('python imports never take the mojo re-export rule', () => {
+  const code = 'from std.collections import List\n';
+  assert.deepStrictEqual(
+    apiIds(annotateLines(flatLine('List'), code, 'python', mojoIndex, MOJO)),
+    [],
+  );
+});
+
+check('options accept mojo and still reject unknown languages', () => {
+  const docusaurus = require('../lib/docusaurus');
+  assert.deepStrictEqual(
+    docusaurus.validateOptions({ options: { languages: ['python', 'mojo'] } }).languages,
+    ['python', 'mojo'],
+  );
+  assert.throws(() => docusaurus.validateOptions({ options: { languages: ['go'] } }), /go/);
+});
+
 // --- rehype plugin ----------------------------------------------------------
 
 const rehype = require('../lib/rehype');

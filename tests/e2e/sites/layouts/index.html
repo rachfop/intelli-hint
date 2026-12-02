@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <title>Highlighter layouts</title>
-    <script defer src="intelli-hint/intelli-hint.js" data-names-url="../names.json" data-info-url="../info.json"></script>
+    <script defer src="intelli-hint/intelli-hint.js" data-names-url="../names.json" data-info-url="../info.json" data-languages="python,mojo"></script>
   </head>
   <body>
     <nav class="toc"><a href="#toy.graph.Graph"><code>Graph</code></a></nav>
@@ -22,6 +22,11 @@
       <div class="highlight-python"><div class="highlight"><pre id="linenos"><span></span><span class="linenos">1</span>from toy.graph import Graph
 <span class="linenos">2</span>t = Graph("y").output
 </pre></div></div>
+      <!-- Shiki-highlighted Mojo: a package re-export and a typed var. -->
+      <pre class="shiki language-mojo" id="mojo"><code><span class="line"><span>from toy.tensor import Tensor</span></span>
+<span class="line"><span># Tensor in a comment stays plain</span></span>
+<span class="line"><span>var t: Tensor</span></span>
+<span class="line"><span>print(t.shape)</span></span></code></pre>
       <p id="end">End.</p>
     </main>
   </body>

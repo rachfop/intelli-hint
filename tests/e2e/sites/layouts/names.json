@@ -1,1 +1,1 @@
-{ "version": "1", "ids": ["toy.graph.Graph", "toy.graph.Graph.output", "toy.graph.TensorType"] }
+{ "version": "1", "ids": ["toy.graph.Graph", "toy.graph.Graph.output", "toy.graph.TensorType", "toy.tensor.tensor.Tensor", "toy.tensor.tensor.Tensor.shape"] }

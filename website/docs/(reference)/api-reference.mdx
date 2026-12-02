@@ -99,7 +99,7 @@ Options for the Docusaurus plugin, passed in `docusaurus.config.js`.
   "languages": {
     "type": "string[]",
     "default": "['python']",
-    "description": "Language modules to enable for code annotation. Built in: \"python\"."
+    "description": "Language modules to enable for code annotation. Built in: \"python\", \"mojo\"."
   },
   "exclude": {
     "type": "string[]",
@@ -240,7 +240,7 @@ Options for the Astro integration, passed to `intelliHint()`.
   "languages": {
     "type": "string[]",
     "default": "['python']",
-    "description": "Language modules to enable for code annotation. Built in: \"python\"."
+    "description": "Language modules to enable for code annotation. Built in: \"python\", \"mojo\"."
   },
   "exclude": {
     "type": "string[]",
@@ -276,7 +276,7 @@ Options for the standalone script, set as data attributes on its `<script>` tag 
   "languages": {
     "type": "string",
     "default": "'python'",
-    "description": "Comma-separated language modules to enable. Built in: python."
+    "description": "Comma-separated language modules to enable. Built in: python, mojo."
   },
   "defaultLanguage": {
     "type": "string",
@@ -408,10 +408,10 @@ Returns `SymbolIndex`: The index every resolver takes.
 
 ### getSnippetContext
 
-The binding context (imports, inferred locals, bound names) for a Python snippet, parsed once and memoized no matter how many times the snippet's pieces are resolved. The DOM annotator consumes this on Astro/Blume sites, where there is no prism token stream to carry it.
+The binding context (imports, inferred locals, bound names) for a snippet, parsed once and memoized no matter how many times the snippet's pieces are resolved. The DOM annotator consumes this on Astro/Blume sites, where there is no prism token stream to carry it.
 
 ```ts
-getSnippetContext(code: string, index: SymbolIndex): SnippetContext
+getSnippetContext(code: string, index: SymbolIndex, module?: LanguageModule): SnippetContext
 ```
 
 #### Parameters
@@ -426,6 +426,11 @@ getSnippetContext(code: string, index: SymbolIndex): SnippetContext
     "type": "SymbolIndex",
     "required": true,
     "description": "The resolution index; constructor calls resolve against it."
+  },
+  "module": {
+    "type": "LanguageModule",
+    "default": "'python'",
+    "description": "The language module that parses the snippet."
   }
 }} />
 
@@ -436,7 +441,7 @@ Returns `SnippetContext`.
 Resolve a dotted name against the index using import aliases first, then a unique global short name. Ambiguous names resolve to undefined and stay cold: the mention renders without an id.
 
 ```ts
-resolveApiName(name: string, aliases: Record<string, string>, index: SymbolIndex): string | undefined
+resolveApiName(name: string, aliases: Record<string, string>, index: SymbolIndex, reexports?: unknown): string | undefined
 ```
 
 #### Parameters
@@ -456,6 +461,11 @@ resolveApiName(name: string, aliases: Record<string, string>, index: SymbolIndex
     "type": "SymbolIndex",
     "required": true,
     "description": "The resolution index."
+  },
+  "reexports": {
+    "type": "unknown",
+    "default": "false",
+    "description": "Whether an import path that names no id may name one through a package re-export (from std.collections import List for std.collections.list.List), as Mojo packages do."
   }
 }} />
 
@@ -546,7 +556,7 @@ Returns `string | undefined`: The symbol id, or `undefined` for any other link.
 Resolve a dotted occurrence for annotation. Import aliases resolve as in resolveApiName; inferred local variables resolve member access through the inheritance chain, so `config.name` annotates as `pathlib.PurePath.name` once `config = Path("app.toml")` is seen. Any other name bound in the snippet stays cold: it's the user's variable, not an API mention, even when it matches a unique short name.
 
 ```ts
-resolveDotted(name: string, aliases: Record<string, string>, locals: Record<string, string>, binds: Set<string>, index: SymbolIndex): string | undefined
+resolveDotted(name: string, aliases: Record<string, string>, locals: Record<string, string>, binds: Set<string>, index: SymbolIndex, reexports?: unknown): string | undefined
 ```
 
 #### Parameters
@@ -576,6 +586,11 @@ resolveDotted(name: string, aliases: Record<string, string>, locals: Record<stri
     "type": "SymbolIndex",
     "required": true,
     "description": "The resolution index."
+  },
+  "reexports": {
+    "type": "unknown",
+    "default": "false",
+    "description": "Whether import paths may name ids through package re-exports, as in resolveApiName."
   }
 }} />
 
@@ -709,6 +724,10 @@ A Python snippet's binding structure, parsed once per snippet.
     "type": "Set<string>",
     "required": true,
     "description": "Every name the snippet binds: assignments, parameters, as targets."
+  },
+  "reexports": {
+    "type": "boolean",
+    "description": "Whether import paths may name ids through package re-exports (Mojo)."
   }
 }} />
 

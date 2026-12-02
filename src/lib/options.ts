@@ -10,7 +10,7 @@ export const DEFAULT_NAMES_URL = '/intelli-hint/names.json';
 /** Where the info JSON is served unless an option says otherwise. */
 export const DEFAULT_INFO_URL = '/intelli-hint/info.json';
 
-const LANGUAGES = ['python'];
+const LANGUAGES = ['python', 'mojo'];
 
 /**
  * Throws on a malformed shared option: string URLs, string-array lists,

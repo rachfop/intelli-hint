@@ -239,6 +239,14 @@ for (const site of SITES) {
     (await idOf('#callout')) === 'toy.graph.TensorType',
   );
   check('navigation chrome stays plain', (await ids('nav')).length === 0);
+  const mojo = await ids('#mojo');
+  check(
+    'Mojo blocks resolve re-exported imports and typed vars',
+    mojo.includes('Tensor=>toy.tensor.tensor.Tensor') &&
+      mojo.includes('shape=>toy.tensor.tensor.Tensor.shape') &&
+      mojo.filter((m) => m.startsWith('Tensor=>')).length === 2,
+    mojo.join(' | '),
+  );
 
   await page.focus('pre[tabindex]');
   await page.waitForTimeout(300);

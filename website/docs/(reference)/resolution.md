@@ -3,10 +3,10 @@ title: Symbol resolution
 description: The matching rules that map identifiers in code and prose to indexed symbols.
 ---
 
-intelli-hint resolves each identifier in a Python snippet against the index,
-using the snippet's own imports and bindings. The examples on this page use
-real symbols from the Python standard library, so every rule is live: hover
-a name that carries the cue.
+intelli-hint resolves each identifier in a Python or Mojo snippet against
+the index, using the snippet's own imports and bindings. The examples on
+this page use real symbols from the Python standard library, so every rule
+is live: hover a name that carries the cue.
 
 ## Exact dotted ids
 
@@ -83,3 +83,32 @@ and the Python standard library, the `preferPrefixes` option breaks
 short-name collisions: the id carrying a listed prefix wins. With
 `preferPrefixes: ['queue.']`, a bare `Queue` names `queue.Queue` even
 when the index also holds `multiprocessing.Queue`.
+
+## Mojo code blocks
+
+Mojo code blocks get the same rules once you add `'mojo'` to the
+`languages` option, as in `languages: ['python', 'mojo']`. Blocks tagged
+`mojo` then resolve against the snippet's imports and bindings:
+
+```mojo
+from std.collections import List
+
+var xs = List[Int]()
+xs.append(1)
+```
+
+Mojo packages re-export the symbols their module files define, so an
+import path can name a symbol one module level up from its id. When
+`std.collections.List` isn't in the index, the import resolves to the one
+id that adds a module segment before the name, `std.collections.list.List`.
+A path that matches more than one such id stays plain.
+
+Mojo binds names in more ways than Python, and each one makes the name
+the snippet's own: `fn` and `def` parameters, including compile-time
+parameters in square brackets and arguments marked `out`, `mut`, `owned`,
+or `ref`; `struct` and `trait` declarations; and `var`, `ref`,
+`comptime`, and `alias` bindings. An uninitialized `var ctx: DeviceContext`
+takes `DeviceContext` as its type, like a constructor call does.
+
+This site indexes the Python standard library only, so the Mojo example
+above has no hovers.

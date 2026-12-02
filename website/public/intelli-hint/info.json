@@ -37,7 +37,7 @@
   "languages": {
     "kind": "option",
     "sig": "languages?: string[]",
-    "doc": "Language modules to enable for code annotation. Built in: \"python\". Default: ['python'].",
+    "doc": "Language modules to enable for code annotation. Built in: \"python\", \"mojo\". Default: ['python'].",
     "url": "../api-reference#pluginoptions"
   },
   "exclude": {
@@ -106,7 +106,7 @@
   "ScriptAttributes.languages": {
     "kind": "property",
     "sig": "languages?: string",
-    "doc": "Comma-separated language modules to enable. Built in: python. Default: 'python'.",
+    "doc": "Comma-separated language modules to enable. Built in: python, mojo. Default: 'python'.",
     "url": "../api-reference#scriptattributes"
   },
   "ScriptAttributes.defaultLanguage": {
@@ -170,13 +170,13 @@
   },
   "getSnippetContext": {
     "kind": "function",
-    "sig": "getSnippetContext(code: string, index: SymbolIndex): SnippetContext",
-    "doc": "The binding context (imports, inferred locals, bound names) for a Python snippet, parsed once and memoized no matter how many times the snippet's pieces are resolved. The DOM annotator consumes this on Astro/Blume sites, where there is no prism token stream to carry it.",
+    "sig": "getSnippetContext(code: string, index: SymbolIndex, module?: LanguageModule): SnippetContext",
+    "doc": "The binding context (imports, inferred locals, bound names) for a snippet, parsed once and memoized no matter how many times the snippet's pieces are resolved. The DOM annotator consumes this on Astro/Blume sites, where there is no prism token stream to carry it.",
     "url": "../api-reference#getsnippetcontext"
   },
   "resolveApiName": {
     "kind": "function",
-    "sig": "resolveApiName(name: string, aliases: Record<string, string>, index: SymbolIndex): string | undefined",
+    "sig": "resolveApiName(name: string, aliases: Record<string, string>, index: SymbolIndex, reexports?: unknown): string | undefined",
     "doc": "Resolve a dotted name against the index using import aliases first, then a unique global short name. Ambiguous names resolve to undefined and stay cold: the mention renders without an id.",
     "url": "../api-reference#resolveapiname"
   },
@@ -200,7 +200,7 @@
   },
   "resolveDotted": {
     "kind": "function",
-    "sig": "resolveDotted(name: string, aliases: Record<string, string>, locals: Record<string, string>, binds: Set<string>, index: SymbolIndex): string | undefined",
+    "sig": "resolveDotted(name: string, aliases: Record<string, string>, locals: Record<string, string>, binds: Set<string>, index: SymbolIndex, reexports?: unknown): string | undefined",
     "doc": "Resolve a dotted occurrence for annotation. Import aliases resolve as in resolveApiName; inferred local variables resolve member access through the inheritance chain, so config.name annotates as pathlib.PurePath.name once config = Path(\"app.toml\") is seen. Any other name bound in the snippet stays cold: it's the user's variable, not an API mention, even when it matches a unique short name.",
     "url": "../api-reference#resolvedotted"
   },
@@ -254,6 +254,12 @@
     "kind": "property",
     "sig": "binds: Set<string>",
     "doc": "Every name the snippet binds: assignments, parameters, as targets.",
+    "url": "../api-reference#snippetcontext"
+  },
+  "SnippetContext.reexports": {
+    "kind": "property",
+    "sig": "reexports?: boolean",
+    "doc": "Whether import paths may name ids through package re-exports (Mojo).",
     "url": "../api-reference#snippetcontext"
   },
   "PrismToken": {

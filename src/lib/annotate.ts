@@ -21,6 +21,7 @@ import {
   parsePythonLocals,
   pythonSkipRegions,
 } from './python';
+import { isMojoLanguage, parseMojoBinds, parseMojoLocals } from './mojo';
 
 declare const indexBrand: unique symbol;
 
@@ -49,6 +50,13 @@ interface IndexData {
    * lookup: code annotation never needs it.
    */
   suffixes?: Map<string, string | null>;
+  /**
+   * Re-export path -> the one id it names, or `null` when several ids
+   * share it: `std.collections.List` for `std.collections.list.List`, the
+   * id with its second-to-last segment (the module file) dropped. Built
+   * on the first lookup from a language whose packages re-export.
+   */
+  reexports?: Map<string, string | null>;
   /** Parent id -> (member name -> defining id), for documented parents only. */
   members: Map<string, Map<string, string>>;
   /** Class id -> direct documented base class ids. */
@@ -167,6 +175,26 @@ export function resolveMember(
 }
 
 /**
+ * The id a package-level path names through a re-export: the unique id
+ * that adds one module segment before the last, so `std.collections.List`
+ * finds `std.collections.list.List`.
+ */
+function reexported(path: string, index: SymbolIndex): string | undefined {
+  const built = data(index);
+  if (!built.reexports) {
+    const reexports = new Map<string, string | null>();
+    for (const id of built.ids) {
+      const segments = id.split('.');
+      if (segments.length < 3) continue;
+      const key = [...segments.slice(0, -2), segments[segments.length - 1]].join('.');
+      reexports.set(key, reexports.has(key) ? null : id);
+    }
+    built.reexports = reexports;
+  }
+  return built.reexports.get(path) ?? undefined;
+}
+
+/**
  * Resolve a dotted name against the index using import aliases first,
  * then a unique global short name. Ambiguous names resolve to undefined
  * and stay cold: the mention renders without an id.
@@ -174,6 +202,9 @@ export function resolveMember(
  * @param name The dotted name as written, e.g. `driver.CPU`.
  * @param aliases Local name to dotted path, from the snippet's imports.
  * @param index The resolution index.
+ * @param reexports Whether an import path that names no id may name one
+ *   through a package re-export (`from std.collections import List` for
+ *   `std.collections.list.List`), as Mojo packages do.
  * @returns The symbol id, or `undefined` when the name is unknown or
  *   ambiguous.
  */
@@ -181,17 +212,22 @@ export function resolveApiName(
   name: string,
   aliases: Record<string, string>,
   index: SymbolIndex,
+  reexports = false,
 ): string | undefined {
   const { idSet } = data(index);
   if (!name || name.length > 120 || !/^[\p{ID_Start}_]/u.test(name)) return undefined;
   if (name.includes('.') && idSet.has(name)) return name;
   const parts = name.split('.');
   const head = parts[0]!;
-  const aliasTarget = own(aliases, head);
+  let aliasTarget = own(aliases, head);
   if (aliasTarget) {
+    if (reexports && !idSet.has(aliasTarget)) {
+      aliasTarget = reexported(aliasTarget, index) ?? aliasTarget;
+    }
     const candidate =
       parts.length === 1 ? aliasTarget : `${aliasTarget}.${parts.slice(1).join('.')}`;
-    return idSet.has(candidate) ? candidate : undefined;
+    if (idSet.has(candidate)) return candidate;
+    return reexports ? reexported(candidate, index) : undefined;
   }
   // No import alias: only annotate when the bare name is unambiguous, and
   // try to extend it with the remaining segments (e.g. `TensorValue.reshape`).
@@ -310,6 +346,8 @@ export function isExternalHref(href: string): boolean {
  * @param locals Local name to class id, inferred from constructor calls.
  * @param binds Every name the snippet binds.
  * @param index The resolution index.
+ * @param reexports Whether import paths may name ids through package
+ *   re-exports, as in `resolveApiName`.
  * @returns The symbol id, or `undefined` when the occurrence stays cold.
  */
 export function resolveDotted(
@@ -318,12 +356,13 @@ export function resolveDotted(
   locals: Record<string, string>,
   binds: Set<string>,
   index: SymbolIndex,
+  reexports = false,
 ): string | undefined {
   const parts = name.split('.');
   const head = parts[0]!;
   // Aliases keep their API meaning even if the name is also bound in the
   // snippet (`import json as j` then `j.dumps()`).
-  if (own(aliases, head)) return resolveApiName(name, aliases, index);
+  if (own(aliases, head)) return resolveApiName(name, aliases, index, reexports);
   const localType = own(locals, head);
   if (localType) {
     if (parts.length === 1) return undefined;
@@ -333,7 +372,7 @@ export function resolveDotted(
     return rest.includes('.') ? undefined : resolveMember(index, localType, rest);
   }
   if (binds.has(head)) return undefined;
-  return resolveApiName(name, aliases, index);
+  return resolveApiName(name, aliases, index, reexports);
 }
 
 /**
@@ -427,7 +466,7 @@ export function resolveCodePieces(
       let name = '';
       for (const idx of identIdx) {
         name = name ? `${name}.${pieces[idx]!.text}` : pieces[idx]!.text;
-        ids[idx] = resolveDotted(name, ctx.aliases, ctx.locals, ctx.binds, index);
+        ids[idx] = resolveDotted(name, ctx.aliases, ctx.locals, ctx.binds, index, ctx.reexports);
       }
     }
     i = j;
@@ -461,36 +500,63 @@ export interface SnippetContext {
   locals: Record<string, string>;
   /** Every name the snippet binds: assignments, parameters, `as` targets. */
   binds: Set<string>;
+  /** Whether import paths may name ids through package re-exports (Mojo). */
+  reexports?: boolean;
+}
+
+/** A language with a built-in module. */
+export type LanguageModule = 'python' | 'mojo';
+
+/**
+ * The built-in language module a code block's language tag selects:
+ * `py`, `python`, `pycon`, and their variants select Python, and `mojo`
+ * selects Mojo.
+ *
+ * @param language The code block's language tag.
+ * @returns The module, or `undefined` for a language with none.
+ */
+export function languageModule(language: string | undefined): LanguageModule | undefined {
+  if (isPythonLanguage(language)) return 'python';
+  if (isMojoLanguage(language)) return 'mojo';
+  return undefined;
 }
 
 /** Per-snippet parse memo: each code block's bindings are parsed once, no
  * matter how many lines its Line components annotate. */
 const snippetMemo = new WeakMap<SymbolIndex, Map<string, SnippetContext>>();
 
-function snippetContext(code: string, index: SymbolIndex): SnippetContext {
+function snippetContext(
+  code: string,
+  index: SymbolIndex,
+  module: LanguageModule = 'python',
+): SnippetContext {
   let memo = snippetMemo.get(index);
   if (!memo) {
     memo = new Map();
     snippetMemo.set(index, memo);
   }
-  let ctx = memo.get(code);
+  const key = `${module}\0${code}`;
+  let ctx = memo.get(key);
   if (ctx) return ctx;
+  // Mojo shares Python's import syntax; its packages re-export the
+  // symbols their module files define.
+  const mojo = module === 'mojo';
   const aliases = parsePythonImports(code);
-  const binds = parsePythonBinds(code);
+  const binds = mojo ? parseMojoBinds(code) : parsePythonBinds(code);
   // A constructor call resolves like any other occurrence, so a class the
   // snippet defines itself never types a local as the API's same-named
   // class.
-  const locals = parsePythonLocals(
+  const locals = (mojo ? parseMojoLocals : parsePythonLocals)(
     code,
     aliases,
-    (call) => resolveDotted(call, aliases, {}, binds, index),
+    (call) => resolveDotted(call, aliases, {}, binds, index, mojo),
     data(index).idSet,
   );
-  ctx = { aliases, locals, binds };
+  ctx = { aliases, locals, binds, ...(mojo ? { reexports: true } : {}) };
   // Bounded: a long docs page can hold many distinct snippets, and the
   // parse is cheap to redo for one that falls out of the memo.
   if (memo.size > 64) memo.clear();
-  memo.set(code, ctx);
+  memo.set(key, ctx);
   return ctx;
 }
 
@@ -505,8 +571,8 @@ export function isAnnotatedLanguage(
   language: string | undefined,
   languages: string[] = ['python'],
 ): boolean {
-  if (!language) return false;
-  return isPythonLanguage(language) && languages.includes('python');
+  const module = languageModule(language);
+  return !!module && languages.includes(module);
 }
 
 /** Per-snippet memo of `lineSkipMasks`, bounded like `snippetMemo`. */
@@ -619,19 +685,24 @@ export function annotateLines(
   languages: string[] = ['python'],
 ): PrismToken[] {
   if (!isAnnotatedLanguage(language, languages)) return line;
-  const ctx = snippetContext(code, index);
+  const ctx = snippetContext(code, index, languageModule(language));
   return annotateLineTokens(line, code, ctx, index, !/^(py|python)$/i.test(language ?? ''));
 }
 
 /**
  * The binding context (imports, inferred locals, bound names) for a
- * Python snippet, parsed once and memoized no matter how many times the
+ * snippet, parsed once and memoized no matter how many times the
  * snippet's pieces are resolved. The DOM annotator consumes this on
  * Astro/Blume sites, where there is no prism token stream to carry it.
  *
  * @param code The whole code block.
  * @param index The resolution index; constructor calls resolve against it.
+ * @param module The language module that parses the snippet.
  */
-export function getSnippetContext(code: string, index: SymbolIndex): SnippetContext {
-  return snippetContext(code, index);
+export function getSnippetContext(
+  code: string,
+  index: SymbolIndex,
+  module: LanguageModule = 'python',
+): SnippetContext {
+  return snippetContext(code, index, module);
 }

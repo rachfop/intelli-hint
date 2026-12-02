@@ -33,7 +33,7 @@ export interface ScriptAttributes {
    */
   preferPrefixes?: string;
   /**
-   * Comma-separated language modules to enable. Built in: `python`.
+   * Comma-separated language modules to enable. Built in: `python`, `mojo`.
    * @default 'python'
    */
   languages?: string;

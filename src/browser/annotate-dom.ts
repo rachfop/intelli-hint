@@ -21,6 +21,8 @@
 import {
   getSnippetContext,
   isExternalHref,
+  languageModule,
+  type LanguageModule,
   regionCursor,
   resolveCodePieces,
   resolveHref,
@@ -29,7 +31,7 @@ import {
   type CodePiece,
   type SymbolIndex,
 } from '../lib/annotate';
-import { isPythonLanguage, pythonSkipRegions } from '../lib/python';
+import { pythonSkipRegions } from '../lib/python';
 
 export interface AnnotateOptions {
   /** Language modules to enable for code annotation. */
@@ -108,7 +110,7 @@ export function annotateDocument(
 ): void {
   annotateLinks(index, root);
   annotateInlineCode(index, root);
-  if (options.languages.includes('python')) annotateCodeBlocks(index, options, root);
+  if (options.languages.length > 0) annotateCodeBlocks(index, options, root);
 }
 
 /** Headings are navigation: a section heading names the symbol whose docs
@@ -194,9 +196,9 @@ function annotateCodeBlocks(index: SymbolIndex, options: AnnotateOptions, root: 
     if (annotatedBlocks.has(block) && annotatedBlocks.get(block) === block.firstChild) continue;
     // Line-number gutters (Pygments `linenos`) hold digits only.
     if (pre.closest('.linenos, .linenodiv, #intelli-hint-tooltip')) continue;
-    const language = blockLanguage(pre, code) ?? options.defaultLanguage;
-    if (!isPythonLanguage(language)) continue;
-    if (!block.querySelector('[data-intelli-hint-id]')) annotatePythonCode(block, index);
+    const module = languageModule(blockLanguage(pre, code) ?? options.defaultLanguage);
+    if (!module || !options.languages.includes(module)) continue;
+    if (!block.querySelector('[data-intelli-hint-id]')) annotateCode(block, index, module);
     annotatedBlocks.set(block, block.firstChild);
   }
 }
@@ -227,12 +229,13 @@ function blockText(code: Element): { text: string; nodes: Array<[Text, number]> 
   return { text, nodes };
 }
 
-function annotatePythonCode(code: Element, index: SymbolIndex): void {
+function annotateCode(code: Element, index: SymbolIndex, module: LanguageModule): void {
   const { text, nodes } = blockText(code);
   if (!text.trim()) return;
-  const ctx = getSnippetContext(text, index);
+  const ctx = getSnippetContext(text, index, module);
   // Pieces arrive in ascending offset order, so one cursor pass over the
-  // sorted comment/string regions marks them all.
+  // sorted comment/string regions marks them all. Mojo's comments and
+  // strings are Python's.
   const inSkip = regionCursor(pythonSkipRegions(text));
 
   // 1. Split every text node (at any highlighting-span depth) into pieces,
