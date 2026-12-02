@@ -1,12 +1,12 @@
-import quickRef from 'quick-ref/astro';
+import doctip from 'doctip/astro';
 import { defineConfig } from 'blume';
 
 export default defineConfig({
-  title: 'quick-ref',
+  title: 'doctip',
   description: 'IDE-style API hovers for docs sites.',
   github: {
     owner: 'rachfop',
-    repo: 'quick-ref',
+    repo: 'doctip',
     dir: 'website',
   },
   lastModified: 'git',
@@ -15,8 +15,8 @@ export default defineConfig({
     base: '/quick-ref',
   },
   integrations: [
-    // Serves public/quick-ref/names.json and info.json; the deploy base
+    // Serves public/doctip/names.json and info.json; the deploy base
     // path is prefixed automatically.
-    quickRef(),
+    doctip(),
   ],
 });

@@ -1,5 +1,5 @@
 {
-  "infoUrl": "/quick-ref/info.json",
+  "infoUrl": "/doctip/info.json",
   "preferPrefixes": [],
   "languages": ["python"],
   "exclude": []

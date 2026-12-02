@@ -48,8 +48,8 @@ async function capture(page, theme) {
   await page.goto(url, { waitUntil: 'load' });
 
   // The runtime must have fetched the names JSON, resolved the prose
-  // mention, and stamped data-quick-ref-id before anything can hover.
-  const target = `[data-quick-ref-id="${symbol}"]`;
+  // mention, and stamped data-doctip-id before anything can hover.
+  const target = `[data-doctip-id="${symbol}"]`;
   await page.waitForSelector(target, { state: 'attached', timeout: 15000 });
   const applied = await page.evaluate(() => document.documentElement.dataset.theme);
   if (applied !== theme) {
@@ -60,11 +60,10 @@ async function capture(page, theme) {
   await page.hover(target);
   // Settle delay runs inside the runtime; the tooltip then needs the
   // info JSON. Wait for the signature block (the richest state).
-  await page.waitForSelector('.quick-ref-tooltip .quick-ref-sig', { timeout: 15000 });
+  await page.waitForSelector('.doctip-tooltip .doctip-sig', { timeout: 15000 });
   // The highlight on every instance of the symbol settles with the show.
   await page.waitForFunction(
-    (sym) =>
-      document.querySelector(`[data-quick-ref-id="${sym}"]`)?.classList.contains('quick-ref-hl'),
+    (sym) => document.querySelector(`[data-doctip-id="${sym}"]`)?.classList.contains('doctip-hl'),
     symbol,
     { timeout: 15000 },
   );
@@ -80,7 +79,7 @@ async function capture(page, theme) {
       const r = frame.getBoundingClientRect();
       return { x: r.x, y: r.y, width: r.width, height: r.height };
     });
-  const tooltipBox = await page.locator('.quick-ref-tooltip').boundingBox();
+  const tooltipBox = await page.locator('.doctip-tooltip').boundingBox();
   if (!anchorBox || !tooltipBox) throw new Error('missing anchor or tooltip box');
   const clip = {
     x: Math.max(0, Math.min(anchorBox.x, tooltipBox.x) - PAD_PX),

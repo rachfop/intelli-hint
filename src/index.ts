@@ -1,10 +1,10 @@
 /**
- * quick-ref: IDE-style hover tooltips for API symbols on docs sites.
+ * doctip: IDE-style hover tooltips for API symbols on docs sites.
  *
  * The package root exports the resolution engine, for tools that build
  * their own adapter. Site adapters live under subpaths:
- * `quick-ref/docusaurus`, `quick-ref/rehype`, `quick-ref/astro`, the
- * standalone `quick-ref/browser` script, and the `quick-ref` CLI.
+ * `doctip/docusaurus`, `doctip/rehype`, `doctip/astro`, the
+ * standalone `doctip/browser` script, and the `doctip` CLI.
  */
 export {
   annotateLines,

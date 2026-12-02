@@ -1,5 +1,5 @@
 {
-  "name": "quick-ref-website",
+  "name": "doctip-website",
   "private": true,
   "type": "module",
   "scripts": {
@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "blume": "^2.2.2",
-    "quick-ref": "file:.."
+    "doctip": "file:.."
   },
   "devDependencies": {
     "playwright": "^1.64.0"

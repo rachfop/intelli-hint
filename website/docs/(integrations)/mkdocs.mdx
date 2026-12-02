@@ -1,19 +1,19 @@
 ---
 title: Set up MkDocs
-description: Add quick-ref hovers to an MkDocs site with mkdocstrings.
+description: Add doctip hovers to an MkDocs site with mkdocstrings.
 sidebar:
   label: MkDocs
 ---
 
 :::tip
-To have an LLM add quick-ref for you, paste the [Get started](/get-started)
+To have an LLM add doctip for you, paste the [Get started](/get-started)
 prompt into it. This page covers the manual steps.
 :::
 
 On MkDocs with [mkdocstrings](https://mkdocstrings.github.io/), the symbol
 data comes from the site itself. mkdocstrings writes `objects.inv`, an
 inventory of every documented object with its kind and anchor. The
-`quick-ref build` command reads it, takes signatures, docstring summaries,
+`doctip build` command reads it, takes signatures, docstring summaries,
 and base classes from the API pages, and writes the data files with the
 hover script beside them.
 
@@ -23,7 +23,7 @@ Load the script, and have Pygments mark each code block's language:
 
 ```yaml
 extra_javascript:
-  - path: quick-ref/quick-ref.js
+  - path: doctip/doctip.js
     defer: true
 
 markdown_extensions:
@@ -37,15 +37,15 @@ it, MkDocs code blocks carry no language marker and stay unannotated.
 
 ## Build the data
 
-Run `quick-ref build` on the site output after each MkDocs build:
+Run `doctip build` on the site output after each MkDocs build:
 
 ```bash
 mkdocs build
-npx quick-ref build site
+npx doctip build site
 ```
 
-The command writes `names.json`, `info.json`, and `quick-ref.js` to
-`site/quick-ref/`. The script finds its data next to itself, so it needs no
+The command writes `names.json`, `info.json`, and `doctip.js` to
+`site/doctip/`. The script finds its data next to itself, so it needs no
 options. Reference links in the data are relative, so the output works
 under any deploy path.
 
@@ -71,8 +71,8 @@ with zipfile.ZipFile(bundle) as archive:
 ```
 
 `mkdocs serve` builds without the data. Run
-`npx quick-ref build site --out docs/quick-ref` once to put the files in
-the docs directory, which `mkdocs serve` copies to `quick-ref/` on every
+`npx doctip build site --out docs/doctip` once to put the files in
+the docs directory, which `mkdocs serve` copies to `doctip/` on every
 rebuild. The command writes reference links for that served location; pass
 [`--served-at`](/api-reference#cli) when the folder is served somewhere
 else.

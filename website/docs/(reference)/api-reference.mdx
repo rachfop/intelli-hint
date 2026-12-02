@@ -13,14 +13,14 @@ same source.
 
 ## Docusaurus plugin
 
-Import from `quick-ref/docusaurus`.
+Import from `doctip/docusaurus`.
 
-### pluginQuickRef
+### pluginDoctip
 
 The Docusaurus plugin. Registers the theme components that annotate code blocks, aliases the packed names JSON and the runtime config into the client bundle, and mounts the hover runtime through `Root`. Prose mentions are annotated by the rehype pass, registered separately.
 
 ```ts
-pluginQuickRef(context: LoadContext, options: PluginOptions): Plugin
+pluginDoctip(context: LoadContext, options: PluginOptions): Plugin
 ```
 
 #### Parameters
@@ -42,13 +42,13 @@ Returns `Plugin`: The Docusaurus plugin instance.
 
 ```js
 module.exports = {
-  plugins: [require.resolve('quick-ref/docusaurus')],
+  plugins: [require.resolve('doctip/docusaurus')],
   presets: [
     [
       'classic',
       {
         docs: {
-          rehypePlugins: [require('quick-ref/rehype')],
+          rehypePlugins: [require('doctip/rehype')],
         },
       },
     ],
@@ -58,7 +58,7 @@ module.exports = {
 
 ### validateOptions
 
-Validates the plugin options and fills in defaults. Docusaurus calls it before `pluginQuickRef`.
+Validates the plugin options and fills in defaults. Docusaurus calls it before `pluginDoctip`.
 
 ```ts
 validateOptions({ options }: { options: unknown }): PluginOptions
@@ -83,12 +83,12 @@ Options for the Docusaurus plugin, passed in `docusaurus.config.js`.
 <TypeTable type={{
   "dataFile": {
     "type": "string",
-    "default": "'static/quick-ref/names.json'",
+    "default": "'static/doctip/names.json'",
     "description": "Path to the names JSON your index generator writes, relative to the site directory. Shape: {ids: string[], bases?: Record<string, string[]>, version?: string}."
   },
   "infoUrl": {
     "type": "string",
-    "default": "'/quick-ref/info.json'",
+    "default": "'/doctip/info.json'",
     "description": "URL the runtime fetches the info JSON from, with ?v=<version> appended from the names JSON. A root-relative URL gets the site's baseUrl prefixed."
   },
   "preferPrefixes": {
@@ -108,14 +108,14 @@ Options for the Docusaurus plugin, passed in `docusaurus.config.js`.
   }
 }} />
 
-### QuickRefRuntime
+### DoctipRuntime
 
-Import from `quick-ref/docusaurus/runtime`.
+Import from `doctip/docusaurus/runtime`.
 
 Starts the hover runtime and loads its styles. The plugin's `Root` mounts it; mount it yourself (around your layout) only when another plugin's `Root` replaces this one.
 
 ```ts
-QuickRefRuntime({ children }: { children?: ReactNode }): ReactNode
+DoctipRuntime({ children }: { children?: ReactNode }): ReactNode
 ```
 
 #### Parameters
@@ -132,21 +132,21 @@ Returns `ReactNode`.
 
 ## Rehype pass
 
-Import from `quick-ref/rehype`.
+Import from `doctip/rehype`.
 
-### rehypeQuickRef
+### rehypeDoctip
 
-The rehype pass. Stamps `data-quick-ref-id` onto prose mentions of API symbols at build time: inline code, and links to API pages. A mention annotates only when it resolves to one symbol; a link to an API page names its symbol even when the bare name is ambiguous.
+The rehype pass. Stamps `data-doctip-id` onto prose mentions of API symbols at build time: inline code, and links to API pages. A mention annotates only when it resolves to one symbol; a link to an API page names its symbol even when the bare name is ambiguous.
 
 ```ts
-rehypeQuickRef(options?: RehypeQuickRefOptions): (tree: Node, file?: PageFile) => void
+rehypeDoctip(options?: RehypeDoctipOptions): (tree: Node, file?: PageFile) => void
 ```
 
 #### Parameters
 
 <TypeTable type={{
   "options": {
-    "type": "RehypeQuickRefOptions",
+    "type": "RehypeDoctipOptions",
     "default": "{}",
     "description": "Rehype pass options."
   }
@@ -155,21 +155,21 @@ rehypeQuickRef(options?: RehypeQuickRefOptions): (tree: Node, file?: PageFile) =
 Returns `(tree: Node, file?: PageFile) => void`: The rehype transformer. It annotates nothing when `dataFile` is missing or empty, so a build before the index exists still passes.
 
 ```js
-const quickRefRehype = require('quick-ref/rehype');
-const dataFile = path.resolve(__dirname, 'generated/quick-ref-names.json');
+const doctipRehype = require('doctip/rehype');
+const dataFile = path.resolve(__dirname, 'generated/doctip-names.json');
 
 // In the docs plugin or preset options:
-rehypePlugins: [[quickRefRehype, { dataFile }]],
+rehypePlugins: [[doctipRehype, { dataFile }]],
 ```
 
-### RehypeQuickRefOptions
+### RehypeDoctipOptions
 
 Options for the rehype pass, passed in the markdown config.
 
 <TypeTable type={{
   "dataFile": {
     "type": "string",
-    "default": "'static/quick-ref/names.json'",
+    "default": "'static/doctip/names.json'",
     "description": "Path to the names JSON your index generator writes. A relative path resolves against the site directory (the nearest folder above each page holding a docusaurus.config.*), the same base the plugin uses."
   },
   "preferPrefixes": {
@@ -186,50 +186,50 @@ Options for the rehype pass, passed in the markdown config.
 
 ## Astro integration
 
-Import from `quick-ref/astro`.
+Import from `doctip/astro`.
 
-### quickRef
+### doctip
 
-The Astro integration, for Blume and plain Astro sites. Injects one script on every page that fetches the names JSON, stamps `data-quick-ref-id` onto prose mentions and Python code blocks in the DOM, and wires the tooltip. Annotation runs in the browser, so it works with any Markdown processor and behaves the same in dev and production.
+The Astro integration, for Blume and plain Astro sites. Injects one script on every page that fetches the names JSON, stamps `data-doctip-id` onto prose mentions and Python code blocks in the DOM, and wires the tooltip. Annotation runs in the browser, so it works with any Markdown processor and behaves the same in dev and production.
 
 ```ts
-quickRef(options?: quickRef.QuickRefAstroOptions): quickRef.QuickRefIntegration
+doctip(options?: doctip.DoctipAstroOptions): doctip.DoctipIntegration
 ```
 
 #### Parameters
 
 <TypeTable type={{
   "options": {
-    "type": "quickRef.QuickRefAstroOptions",
+    "type": "doctip.DoctipAstroOptions",
     "description": "Integration options."
   }
 }} />
 
-Returns `quickRef.QuickRefIntegration`: The Astro integration to add to `integrations`.
+Returns `doctip.DoctipIntegration`: The Astro integration to add to `integrations`.
 
 ```ts
-import quickRef from 'quick-ref/astro';
+import doctip from 'doctip/astro';
 import { defineConfig } from 'astro/config';
 
-// Serves public/quick-ref/names.json and info.json; no options needed.
+// Serves public/doctip/names.json and info.json; no options needed.
 export default defineConfig({
-  integrations: [quickRef()],
+  integrations: [doctip()],
 });
 ```
 
-### QuickRefAstroOptions
+### DoctipAstroOptions
 
-Options for the Astro integration, passed to `quickRef()`.
+Options for the Astro integration, passed to `doctip()`.
 
 <TypeTable type={{
   "namesUrl": {
     "type": "string",
-    "default": "'/quick-ref/names.json'",
+    "default": "'/doctip/names.json'",
     "description": "URL the browser fetches the names JSON from. A root-relative URL gets the site's base prefixed. Shape: {ids: string[], bases?: Record<string, string[]>, version?: string}."
   },
   "infoUrl": {
     "type": "string",
-    "default": "'/quick-ref/info.json'",
+    "default": "'/doctip/info.json'",
     "description": "URL the runtime fetches the info JSON from, with ?v=<version> appended from the names JSON. A root-relative URL gets the site's base prefixed."
   },
   "preferPrefixes": {
@@ -251,7 +251,7 @@ Options for the Astro integration, passed to `quickRef()`.
 
 ## Standalone script
 
-The script for Sphinx, MkDocs, and any other static site, shipped as `quick-ref/browser` and copied next to its data by the CLI. Options are data attributes on its script tag.
+The script for Sphinx, MkDocs, and any other static site, shipped as `doctip/browser` and copied next to its data by the CLI. Options are data attributes on its script tag.
 
 ### ScriptAttributes
 
@@ -291,43 +291,43 @@ Builds hover data from a built Sphinx or MkDocs (mkdocstrings) site: ids, kinds,
 
 ```text
 Usage:
-  quick-ref build <site-dir> [--out <dir>] [--served-at <path>] [--inventory <file>] [--no-assets]
-  quick-ref assets <dir>
-  quick-ref --help | --version
+  doctip build <site-dir> [--out <dir>] [--served-at <path>] [--inventory <file>] [--no-assets]
+  doctip assets <dir>
+  doctip --help | --version
 
-build   Write names.json, info.json, and quick-ref.js for a built Sphinx or
+build   Write names.json, info.json, and doctip.js for a built Sphinx or
         MkDocs (mkdocstrings) site, from its objects.inv and API pages.
-        --out        Output directory. Default: <site-dir>/_static/quick-ref
-                     when _static exists (Sphinx), else <site-dir>/quick-ref.
+        --out        Output directory. Default: <site-dir>/_static/doctip
+                     when _static exists (Sphinx), else <site-dir>/doctip.
         --served-at  Where the output is served, relative to the site root.
                      Default: --out's path inside <site-dir>, or its folder
                      name when --out is outside the site (a docs folder the
-                     generator copies to the root, like docs/quick-ref).
+                     generator copies to the root, like docs/doctip).
         --inventory  The objects.inv to read. Default: <site-dir>/objects.inv.
-        --no-assets  Skip copying quick-ref.js.
-assets  Copy quick-ref.js into <dir>.
+        --no-assets  Skip copying doctip.js.
+assets  Copy doctip.js into <dir>.
 
 -h, --help     Print this help. Works after a command too.
--v, --version  Print the quick-ref version.
+-v, --version  Print the doctip version.
 ```
 
 ## Browser runtime
 
 What the Astro integration and the standalone script run on every page. Sites reach it through those adapters.
 
-### initQuickRef
+### initDoctip
 
 Boot the runtime: load the names JSON, annotate the current document, wire the hover listeners, and keep annotating as the page changes. A second call is a no-op.
 
 ```ts
-initQuickRef(config: QuickRefClientConfig): Promise<void>
+initDoctip(config: DoctipClientConfig): Promise<void>
 ```
 
 #### Parameters
 
 <TypeTable type={{
   "config": {
-    "type": "QuickRefClientConfig",
+    "type": "DoctipClientConfig",
     "required": true,
     "description": "Where the data lives and what to annotate, with defaults applied."
   }
@@ -335,7 +335,7 @@ initQuickRef(config: QuickRefClientConfig): Promise<void>
 
 Returns `Promise<void>`: Resolves once the first annotation pass is done, or right away when the names JSON can't be loaded.
 
-### QuickRefClientConfig
+### DoctipClientConfig
 
 The resolved config the browser entry receives.
 
@@ -372,7 +372,7 @@ The resolved config the browser entry receives.
 
 ## Resolution engine
 
-Import from `quick-ref`.
+Import from `doctip`.
 
 Pure functions over the index that `buildIndex` returns, shared by every adapter: the Docusaurus theme components, the rehype pass, and the browser annotator.
 
@@ -518,7 +518,7 @@ Returns `string | undefined`: The symbol id, or `undefined` when the mention is 
 
 ### resolveHref
 
-Extract a symbol id from a link to an API page on the same site. A fragment naming a symbol wins (`pathlib.html#pathlib.Path`, the shape Sphinx and mkdocstrings emit); otherwise the page path's last segment names it when it reads as a symbol page: a dotted id (`pathlib.Path/`) or a Markdown file (`Path.md`). A plain path segment (`/quick-ref/`, a site's own base path) is a page, not a symbol. Links with a scheme or host (`https://docs.python.org/...#int`) point at another site's symbols and never resolve, and only ids in the index count.
+Extract a symbol id from a link to an API page on the same site. A fragment naming a symbol wins (`pathlib.html#pathlib.Path`, the shape Sphinx and mkdocstrings emit); otherwise the page path's last segment names it when it reads as a symbol page: a dotted id (`pathlib.Path/`) or a Markdown file (`Path.md`). A plain path segment (`/doctip/`, a site's own base path) is a page, not a symbol. Links with a scheme or host (`https://docs.python.org/...#int`) point at another site's symbols and never resolve, and only ids in the index count.
 
 ```ts
 resolveHref(href: string, index: SymbolIndex): string | undefined

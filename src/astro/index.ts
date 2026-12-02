@@ -1,18 +1,18 @@
 /**
  * Astro integration for IDE-style API hover on Astro sites, Blume
- * included: `quickRef()` from `quick-ref/astro`.
+ * included: `doctip()` from `doctip/astro`.
  *
  * Unlike the Docusaurus theme, which annotates at build time off the
  * prism token stream, this integration annotates in the browser: one
  * script injected on every page fetches the names JSON, stamps
- * `data-quick-ref-id` onto prose mentions and Python code blocks in the DOM,
+ * `data-doctip-id` onto prose mentions and Python code blocks in the DOM,
  * and wires the tooltip runtime. Browser-side annotation is what makes
  * the integration independent of the site's Markdown processor (Blume's
  * Sätteri renders code with Shiki before any rehype plugin could see it)
  * and lets it work identically in dev and production.
  *
  * The options reach the browser through a Vite virtual module
- * (`virtual:quick-ref/config`) so no global state or generated file is
+ * (`virtual:doctip/config`) so no global state or generated file is
  * needed; the entry (`./astro-client`) is injected with Astro's
  * injectScript, and the integration's Vite plugin redirects that import
  * to the client's TypeScript source so dev and build resolve it the
@@ -25,7 +25,7 @@
  * directly.
  */
 import path from 'path';
-import type { QuickRefClientConfig } from '../browser/init';
+import type { DoctipClientConfig } from '../browser/init';
 import {
   checkCommonOptions,
   checkStringList,
@@ -45,13 +45,13 @@ interface ConfigSetupParams {
   updateConfig: UpdateConfig;
 }
 
-const VIRTUAL_ID = 'virtual:quick-ref/config';
+const VIRTUAL_ID = 'virtual:doctip/config';
 const RESOLVED_VIRTUAL_ID = `\0${VIRTUAL_ID}`;
-const CLIENT_ID = 'quick-ref/astro-client';
+const CLIENT_ID = 'doctip/astro-client';
 
-function configVitePlugin(config: QuickRefClientConfig) {
+function configVitePlugin(config: DoctipClientConfig) {
   return {
-    name: 'quick-ref-config',
+    name: 'doctip-config',
     // pre: Vite's own resolver would claim the bare client specifier via
     // the package exports before this plugin could redirect it to source.
     enforce: 'pre' as const,
@@ -74,7 +74,7 @@ function configVitePlugin(config: QuickRefClientConfig) {
 
 /**
  * The Astro integration, for Blume and plain Astro sites. Injects one
- * script on every page that fetches the names JSON, stamps `data-quick-ref-id`
+ * script on every page that fetches the names JSON, stamps `data-doctip-id`
  * onto prose mentions and Python code blocks in the DOM, and wires the
  * tooltip. Annotation runs in the browser, so it works with any Markdown
  * processor and behaves the same in dev and production.
@@ -83,18 +83,18 @@ function configVitePlugin(config: QuickRefClientConfig) {
  * @returns The Astro integration to add to `integrations`.
  * @example
  * ```ts
- * import quickRef from 'quick-ref/astro';
+ * import doctip from 'doctip/astro';
  * import { defineConfig } from 'astro/config';
  *
- * // Serves public/quick-ref/names.json and info.json; no options needed.
+ * // Serves public/doctip/names.json and info.json; no options needed.
  * export default defineConfig({
- *   integrations: [quickRef()],
+ *   integrations: [doctip()],
  * });
  * ```
  */
-function quickRef(options?: quickRef.QuickRefAstroOptions): quickRef.QuickRefIntegration {
+function doctip(options?: doctip.DoctipAstroOptions): doctip.DoctipIntegration {
   if (options !== undefined && (typeof options !== 'object' || options === null)) {
-    throw new Error('quick-ref: options must be an object');
+    throw new Error('doctip: options must be an object');
   }
   const raw = options ?? {};
   checkCommonOptions(raw as Record<string, unknown>, [
@@ -106,7 +106,7 @@ function quickRef(options?: quickRef.QuickRefAstroOptions): quickRef.QuickRefInt
   ]);
   checkStringList('exclude', (raw as Record<string, unknown>).exclude);
   return {
-    name: 'quick-ref',
+    name: 'doctip',
     hooks: {
       'astro:config:setup': ({
         config: astroConfig,
@@ -116,7 +116,7 @@ function quickRef(options?: quickRef.QuickRefAstroOptions): quickRef.QuickRefInt
         // Root-relative URLs get the site's base path, so the defaults
         // work on a site served under a subpath.
         const base = astroConfig?.base;
-        const config: QuickRefClientConfig = {
+        const config: DoctipClientConfig = {
           namesUrl: withBase(raw.namesUrl ?? DEFAULT_NAMES_URL, base),
           infoUrl: withBase(raw.infoUrl ?? DEFAULT_INFO_URL, base),
           preferPrefixes: raw.preferPrefixes ?? [],
@@ -129,30 +129,30 @@ function quickRef(options?: quickRef.QuickRefAstroOptions): quickRef.QuickRefInt
             // Dev: the client entry is transformed from source, so it must
             // stay out of the dep optimizer (which would prebundle the
             // CJS build and fail on the virtual-module import).
-            optimizeDeps: { exclude: ['quick-ref'] },
+            optimizeDeps: { exclude: ['doctip'] },
           },
         });
-        injectScript('page', "import 'quick-ref/astro-client';");
+        injectScript('page', "import 'doctip/astro-client';");
       },
     },
   };
 }
 
-namespace quickRef {
-  /** Options for the Astro integration, passed to `quickRef()`. */
-  export type QuickRefAstroOptions = {
+namespace doctip {
+  /** Options for the Astro integration, passed to `doctip()`. */
+  export type DoctipAstroOptions = {
     /**
      * URL the browser fetches the names JSON from. A root-relative URL
      * gets the site's `base` prefixed. Shape:
      * `{ids: string[], bases?: Record<string, string[]>, version?: string}`.
-     * @default '/quick-ref/names.json'
+     * @default '/doctip/names.json'
      */
     namesUrl?: string;
     /**
      * URL the runtime fetches the info JSON from, with `?v=<version>`
      * appended from the names JSON. A root-relative URL gets the site's
      * `base` prefixed.
-     * @default '/quick-ref/info.json'
+     * @default '/doctip/info.json'
      */
     infoUrl?: string;
     /**
@@ -175,12 +175,12 @@ namespace quickRef {
     exclude?: string[];
   };
 
-  export type QuickRefClientConfig = import('../browser/init').QuickRefClientConfig;
+  export type DoctipClientConfig = import('../browser/init').DoctipClientConfig;
 
-  export type QuickRefIntegration = {
+  export type DoctipIntegration = {
     name: string;
     hooks: { 'astro:config:setup': (params: ConfigSetupParams) => void };
   };
 }
 
-export = quickRef;
+export = doctip;

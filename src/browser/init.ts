@@ -1,5 +1,5 @@
 /**
- * Boots quick-ref on a page that has no build-time annotation: loads the
+ * Boots doctip on a page that has no build-time annotation: loads the
  * names JSON, builds the index, annotates the document, and starts the
  * hover runtime. Shared by the Astro integration and the standalone
  * script that Sphinx, MkDocs, and any other static site load.
@@ -9,7 +9,7 @@ import { annotateDocument, type AnnotateOptions } from './annotate-dom';
 import { isTooltipNode, startHover } from './hover';
 
 /** The resolved config the browser entry receives. */
-export interface QuickRefClientConfig {
+export interface DoctipClientConfig {
   /** URL the browser fetches the names JSON from. */
   namesUrl: string;
   /** URL the runtime fetches the info JSON from. */
@@ -36,13 +36,13 @@ async function fetchNames(namesUrl: string): Promise<NamesJson | undefined> {
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     const data = (await resp.json()) as NamesJson;
     if (!Array.isArray(data.ids) || data.ids.length === 0) {
-      console.warn('quick-ref: names JSON holds no ids; hover disabled.');
+      console.warn('doctip: names JSON holds no ids; hover disabled.');
       return undefined;
     }
     return data;
   } catch (err) {
     console.warn(
-      `quick-ref: names JSON unavailable at "${namesUrl}" (${err instanceof Error ? err.message : err}); hover disabled.`,
+      `doctip: names JSON unavailable at "${namesUrl}" (${err instanceof Error ? err.message : err}); hover disabled.`,
     );
     return undefined;
   }
@@ -54,7 +54,7 @@ function bringsContent(mutation: MutationRecord): boolean {
   for (const node of Array.from(mutation.addedNodes)) {
     if (node.nodeType !== Node.ELEMENT_NODE || isTooltipNode(node)) continue;
     const el = node as Element;
-    if (el.hasAttribute('data-quick-ref-id') && el.tagName === 'SPAN') continue;
+    if (el.hasAttribute('data-doctip-id') && el.tagName === 'SPAN') continue;
     if (el.matches('pre, code, a') || el.querySelector('pre, code, a')) return true;
     // Highlighters replace a block's children with bare token spans.
     if (el.closest('pre')) return true;
@@ -90,7 +90,7 @@ let booted = false;
  * @returns Resolves once the first annotation pass is done, or right away
  *   when the names JSON can't be loaded.
  */
-export async function initQuickRef(config: QuickRefClientConfig): Promise<void> {
+export async function initDoctip(config: DoctipClientConfig): Promise<void> {
   if (booted) return;
   booted = true;
   const data = await fetchNames(config.namesUrl);

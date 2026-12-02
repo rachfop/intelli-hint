@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
- * The quick-ref CLI.
+ * The doctip CLI.
  *
- *   quick-ref build <site-dir> [--out <dir>] [--served-at <path>] [--inventory <file>] [--no-assets]
- *   quick-ref assets <dir>
- *   quick-ref --help | --version
+ *   doctip build <site-dir> [--out <dir>] [--served-at <path>] [--inventory <file>] [--no-assets]
+ *   doctip assets <dir>
+ *   doctip --help | --version
  *
  * `build` turns a built Sphinx or MkDocs (mkdocstrings) site into hover
  * data: ids, kinds, and reference links from the site's `objects.inv`;
@@ -30,35 +30,35 @@ import { extractPage, type ExtractedSymbol } from './extract';
 import { kindForRole, readInventory } from './inventory';
 
 const USAGE = `Usage:
-  quick-ref build <site-dir> [--out <dir>] [--served-at <path>] [--inventory <file>] [--no-assets]
-  quick-ref assets <dir>
-  quick-ref --help | --version
+  doctip build <site-dir> [--out <dir>] [--served-at <path>] [--inventory <file>] [--no-assets]
+  doctip assets <dir>
+  doctip --help | --version
 
-build   Write names.json, info.json, and quick-ref.js for a built Sphinx or
+build   Write names.json, info.json, and doctip.js for a built Sphinx or
         MkDocs (mkdocstrings) site, from its objects.inv and API pages.
-        --out        Output directory. Default: <site-dir>/_static/quick-ref
-                     when _static exists (Sphinx), else <site-dir>/quick-ref.
+        --out        Output directory. Default: <site-dir>/_static/doctip
+                     when _static exists (Sphinx), else <site-dir>/doctip.
         --served-at  Where the output is served, relative to the site root.
                      Default: --out's path inside <site-dir>, or its folder
                      name when --out is outside the site (a docs folder the
-                     generator copies to the root, like docs/quick-ref).
+                     generator copies to the root, like docs/doctip).
         --inventory  The objects.inv to read. Default: <site-dir>/objects.inv.
-        --no-assets  Skip copying quick-ref.js.
-assets  Copy quick-ref.js into <dir>.
+        --no-assets  Skip copying doctip.js.
+assets  Copy doctip.js into <dir>.
 
 -h, --help     Print this help. Works after a command too.
--v, --version  Print the quick-ref version.`;
+-v, --version  Print the doctip version.`;
 
 /** Paths from lib/cli/, where the compiled CLI runs. */
-const SCRIPT = path.join(__dirname, '..', 'browser', 'quick-ref.js');
+const SCRIPT = path.join(__dirname, '..', 'browser', 'doctip.js');
 const PACKAGE_JSON = path.join(__dirname, '..', '..', 'package.json');
 
 /**
- * Print `quick-ref: <message>` and exit 1. Usage errors append the usage
+ * Print `doctip: <message>` and exit 1. Usage errors append the usage
  * text; errors about a file or directory pass `usage: false`.
  */
 function fail(message: string, { usage = true } = {}): never {
-  console.error(`quick-ref: ${message}${usage ? `\n\n${USAGE}` : ''}`);
+  console.error(`doctip: ${message}${usage ? `\n\n${USAGE}` : ''}`);
   process.exit(1);
 }
 
@@ -103,9 +103,9 @@ function* htmlFiles(dir: string, root = true): Generator<string> {
 }
 
 function copyScript(outDir: string): void {
-  if (!existsSync(SCRIPT)) fail(`standalone script missing at ${SCRIPT}; reinstall quick-ref`);
+  if (!existsSync(SCRIPT)) fail(`standalone script missing at ${SCRIPT}; reinstall doctip`);
   mkdirSync(outDir, { recursive: true });
-  copyFileSync(SCRIPT, path.join(outDir, 'quick-ref.js'));
+  copyFileSync(SCRIPT, path.join(outDir, 'doctip.js'));
 }
 
 function build(args: string[]): void {
@@ -142,8 +142,8 @@ function build(args: string[]): void {
   outDir = path.resolve(
     outDir ??
       (existsSync(path.join(siteDir, '_static'))
-        ? path.join(siteDir, '_static', 'quick-ref')
-        : path.join(siteDir, 'quick-ref')),
+        ? path.join(siteDir, '_static', 'doctip')
+        : path.join(siteDir, 'doctip')),
   );
   inventoryPath = path.resolve(inventoryPath ?? path.join(siteDir, 'objects.inv'));
   if (!existsSync(inventoryPath)) {
@@ -205,7 +205,7 @@ function build(args: string[]): void {
   if (assets) copyScript(outDir);
   const shown = path.relative(process.cwd(), outDir);
   console.log(
-    `quick-ref: ${ids.size} symbols (${extracted.size} with signatures) -> ${shown && !shown.startsWith('..') ? shown : outDir}`,
+    `doctip: ${ids.size} symbols (${extracted.size} with signatures) -> ${shown && !shown.startsWith('..') ? shown : outDir}`,
   );
 }
 
@@ -219,7 +219,7 @@ function assetsCommand(args: string[]): void {
   }
   if (!dir) fail('assets needs a directory');
   copyScript(path.resolve(dir));
-  console.log(`quick-ref: wrote ${path.join(dir, 'quick-ref.js')}`);
+  console.log(`doctip: wrote ${path.join(dir, 'doctip.js')}`);
 }
 
 function main(argv: string[]): void {

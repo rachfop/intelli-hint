@@ -1,6 +1,6 @@
 /**
  * Rehype plugin that marks inline code mentions of API symbols with
- * `data-quick-ref-id`, so the hover runtime can highlight all instances of a
+ * `data-doctip-id`, so the hover runtime can highlight all instances of a
  * symbol on a page and show its signature in a tooltip, including prose
  * mentions outside code blocks, like Verso does for Lean docs.
  *
@@ -24,12 +24,12 @@ import {
 } from './lib/annotate';
 
 /** Options for the rehype pass, passed in the markdown config. */
-interface RehypeQuickRefOptions {
+interface RehypeDoctipOptions {
   /**
    * Path to the names JSON your index generator writes. A relative path
    * resolves against the site directory (the nearest folder above each
    * page holding a `docusaurus.config.*`), the same base the plugin uses.
-   * @default 'static/quick-ref/names.json'
+   * @default 'static/doctip/names.json'
    */
   dataFile?: string;
   /**
@@ -112,7 +112,7 @@ function plainText(node: HastElement): string {
 }
 
 /**
- * The rehype pass. Stamps `data-quick-ref-id` onto prose mentions of API
+ * The rehype pass. Stamps `data-doctip-id` onto prose mentions of API
  * symbols at build time: inline code, and links to API pages. A mention
  * annotates only when it resolves to one symbol; a link to an API page
  * names its symbol even when the bare name is ambiguous.
@@ -122,31 +122,29 @@ function plainText(node: HastElement): string {
  *   is missing or empty, so a build before the index exists still passes.
  * @example
  * ```js
- * const quickRefRehype = require('quick-ref/rehype');
- * const dataFile = path.resolve(__dirname, 'generated/quick-ref-names.json');
+ * const doctipRehype = require('doctip/rehype');
+ * const dataFile = path.resolve(__dirname, 'generated/doctip-names.json');
  *
  * // In the docs plugin or preset options:
- * rehypePlugins: [[quickRefRehype, { dataFile }]],
+ * rehypePlugins: [[doctipRehype, { dataFile }]],
  * ```
  */
-function rehypeQuickRef(
-  options: RehypeQuickRefOptions = {},
-): (tree: Node, file?: PageFile) => void {
+function rehypeDoctip(options: RehypeDoctipOptions = {}): (tree: Node, file?: PageFile) => void {
   if (typeof options !== 'object' || options === null) {
-    throw new Error('quick-ref: rehype options must be an object');
+    throw new Error('doctip: rehype options must be an object');
   }
   checkCommonOptions(options as Record<string, unknown>, ['dataFile', 'preferPrefixes', 'exclude']);
   if (options.dataFile !== undefined && typeof options.dataFile !== 'string') {
-    throw new Error('quick-ref: rehype "dataFile" must be a path');
+    throw new Error('doctip: rehype "dataFile" must be a path');
   }
   const exclude = options.exclude ?? [];
   if (
     !Array.isArray(exclude) ||
     exclude.some((e) => typeof e !== 'string' && !(e instanceof RegExp))
   ) {
-    throw new Error('quick-ref: rehype "exclude" must be an array of strings or RegExps');
+    throw new Error('doctip: rehype "exclude" must be an array of strings or RegExps');
   }
-  const dataFile = options.dataFile ?? 'static/quick-ref/names.json';
+  const dataFile = options.dataFile ?? 'static/doctip/names.json';
   // A `g` or `y` RegExp keeps its position between test() calls, which
   // would skip every other page; the copies match from the start.
   const rules = exclude.map((rule) =>
@@ -178,7 +176,7 @@ function rehypeQuickRef(
       // Index not generated yet (e.g. first run before the docs
       // prebuild): annotate nothing; the build must not fail on it.
       console.warn(
-        `quick-ref: rehype dataFile "${resolved}" not readable; ` +
+        `doctip: rehype dataFile "${resolved}" not readable; ` +
           'prose mentions stay unannotated until the index is generated.',
       );
     }
@@ -229,9 +227,9 @@ function rehypeQuickRef(
           return;
         }
         if (id || external) linked.add(child);
-        if (id && !child.properties?.dataQuickRefId) {
+        if (id && !child.properties?.dataDoctipId) {
           child.properties = child.properties ?? {};
-          child.properties.dataQuickRefId = id;
+          child.properties.dataDoctipId = id;
           annotated = true;
         }
       });
@@ -243,7 +241,7 @@ function rehypeQuickRef(
         const text = plainText(node).trim().replace(/\(\)$/, '');
         if (text === id || text === id.split('.').pop()) {
           node.properties = node.properties ?? {};
-          node.properties.dataQuickRefId = id;
+          node.properties.dataDoctipId = id;
         }
       }
     });
@@ -257,23 +255,23 @@ function rehypeQuickRef(
         inHeading.has(node)
       )
         return;
-      if (linked.has(node) || node.properties?.dataQuickRefId) return;
+      if (linked.has(node) || node.properties?.dataDoctipId) return;
       if (!node.children || node.children.length === 0) return;
       const text = plainText(node).trim();
       if (!text) return;
       const id = resolveProseMention(text, index);
       if (id) {
         node.properties = node.properties ?? {};
-        node.properties.dataQuickRefId = id;
+        node.properties.dataDoctipId = id;
       }
     });
   };
 }
 
-// `export =`: `require('quick-ref/rehype')` returns the plugin function
+// `export =`: `require('doctip/rehype')` returns the plugin function
 // itself, the shape Docusaurus's MDX config checks for.
-namespace rehypeQuickRef {
-  export type Options = RehypeQuickRefOptions;
+namespace rehypeDoctip {
+  export type Options = RehypeDoctipOptions;
 }
 
-export = rehypeQuickRef;
+export = rehypeDoctip;

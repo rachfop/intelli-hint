@@ -1,16 +1,16 @@
 ---
 title: Set up Astro
-description: Add the quick-ref integration to an Astro site, Starlight included.
+description: Add the doctip integration to an Astro site, Starlight included.
 sidebar:
   label: Astro
 ---
 
 :::tip
-To have an LLM add quick-ref for you, paste the [Get started](/get-started)
+To have an LLM add doctip for you, paste the [Get started](/get-started)
 prompt into it. This page covers the manual steps.
 :::
 
-On Astro sites, Starlight included, quick-ref annotates in the browser. The integration injects one script on every page, which fetches the
+On Astro sites, Starlight included, doctip annotates in the browser. The integration injects one script on every page, which fetches the
 names JSON, marks code blocks and prose mentions, and runs the tooltip. It
 reads the rendered HTML, so it works with any Markdown processor and behaves
 the same in dev and production.
@@ -18,39 +18,39 @@ the same in dev and production.
 ## Install
 
 ```bash
-npm install quick-ref
+npm install doctip
 ```
 
 ## Add the data files
 
 Generate the [names JSON and info JSON](/index-files) and write both to
-`public/quick-ref/`. The integration fetches `/quick-ref/names.json` and
-`/quick-ref/info.json` by default, under the site's `base` path.
+`public/doctip/`. The integration fetches `/doctip/names.json` and
+`/doctip/info.json` by default, under the site's `base` path.
 
 ## Add the integration
 
-Add `quickRef()` to the integrations:
+Add `doctip()` to the integrations:
 
 ```ts
-import quickRef from 'quick-ref/astro';
+import doctip from 'doctip/astro';
 import { defineConfig } from 'astro/config';
 
 export default defineConfig({
-  integrations: [quickRef()],
+  integrations: [doctip()],
 });
 ```
 
 To serve the data files from somewhere else, pass
-[`namesUrl` and `infoUrl`](/api-reference#quickrefastrooptions). A
+[`namesUrl` and `infoUrl`](/api-reference#doctipastrooptions). A
 root-relative URL resolves under the site's `base` path.
 
 To leave pages for another language or another API version unannotated,
 pass their route prefixes as
-[`exclude`](/api-reference#quickrefastrooptions). Each prefix resolves under
+[`exclude`](/api-reference#doctipastrooptions). Each prefix resolves under
 the site's `base` path:
 
 ```ts
-integrations: [quickRef({ exclude: ['/api/rust/'] })],
+integrations: [doctip({ exclude: ['/api/rust/'] })],
 ```
 
 The integration re-annotates after Astro view transitions, so hovers keep

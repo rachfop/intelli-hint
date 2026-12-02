@@ -1,12 +1,12 @@
 /**
  * The site's index and runtime config on Docusaurus. The plugin's webpack
- * config aliases `quick-ref/data` to the packed names JSON and
- * `quick-ref/config` to the options it writes at config time; outside a
+ * config aliases `doctip/data` to the packed names JSON and
+ * `doctip/config` to the options it writes at config time; outside a
  * Docusaurus build the package's own fallbacks (an empty index, default
  * options) answer those imports.
  */
-import data from 'quick-ref/data';
-import config from 'quick-ref/config';
+import data from 'doctip/data';
+import config from 'doctip/config';
 import { buildIndex, type SymbolIndex } from '../lib/annotate';
 import { unpackNames, type NamesJson, type PackedNames } from '../lib/names';
 

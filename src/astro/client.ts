@@ -1,5 +1,5 @@
 /**
- * Browser entry injected on every page by the quickRef() Astro
+ * Browser entry injected on every page by the doctip() Astro
  * integration. Imports the plugin styles, reads the integration options
  * from the virtual module the integration's Vite plugin resolves, and
  * boots the annotation + hover runtime.
@@ -10,18 +10,18 @@
  * injectScript sits outside that graph: in the production build the
  * side-effect CSS imports land in a chunk no page ever references.
  */
-import config from 'virtual:quick-ref/config';
+import config from 'virtual:doctip/config';
 import styles from '../browser/styles.css?inline';
-import { initQuickRef } from '../browser/init';
+import { initDoctip } from '../browser/init';
 
 function ensureStyles(): void {
   // Astro's view transitions swap head elements wholesale: a style that
   // exists only in the rendered page's head (like this one) is removed on
   // the first client-side navigation. astro:page-load fires after every
   // swap, so the styles survive navigation.
-  if (document.querySelector('style[data-quick-ref]')) return;
+  if (document.querySelector('style[data-doctip]')) return;
   const style = document.createElement('style');
-  style.setAttribute('data-quick-ref', '');
+  style.setAttribute('data-doctip', '');
   style.textContent = styles;
   document.head.append(style);
 }
@@ -31,4 +31,4 @@ ensureStyles();
 // so a window listener would never see it.
 document.addEventListener('astro:page-load', ensureStyles);
 
-void initQuickRef(config);
+void initDoctip(config);

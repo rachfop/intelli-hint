@@ -5,16 +5,16 @@
  * provider for Root; theme-classic ships no Root of its own).
  *
  * Sites where another plugin registered after this one also ships a Root
- * mount `quick-ref/docusaurus/runtime` themselves; see the README.
+ * mount `doctip/docusaurus/runtime` themselves; see the README.
  */
 import { type ReactNode } from 'react';
 import OriginalRoot from '@theme-init/Root';
-import QuickRefRuntime from '../runtime';
+import DoctipRuntime from '../runtime';
 
 export default function Root({ children }: { children: ReactNode }): ReactNode {
   return (
-    <QuickRefRuntime>
+    <DoctipRuntime>
       <OriginalRoot>{children}</OriginalRoot>
-    </QuickRefRuntime>
+    </DoctipRuntime>
   );
 }

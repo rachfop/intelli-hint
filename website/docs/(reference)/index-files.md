@@ -1,14 +1,14 @@
 ---
 title: Index files
-description: The names JSON and info JSON schemas every quick-ref setup reads.
+description: The names JSON and info JSON schemas every doctip setup reads.
 ---
 
-Every quick-ref setup reads the names JSON, which lists the
+Every doctip setup reads the names JSON, which lists the
 symbols to annotate, and the info JSON, which holds what the tooltip shows.
-On [Sphinx](/sphinx) and [MkDocs](/mkdocs), `quick-ref build` writes both
+On [Sphinx](/sphinx) and [MkDocs](/mkdocs), `doctip build` writes both
 from the built site. On other sites, generate them from your API's source in
-a prebuild step. The default location is `quick-ref/` at the site root:
-`static/quick-ref/` on Docusaurus, `public/quick-ref/` on Astro.
+a prebuild step. The default location is `doctip/` at the site root:
+`static/doctip/` on Docusaurus, `public/doctip/` on Astro.
 
 The names JSON lists every annotatable symbol:
 

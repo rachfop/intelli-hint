@@ -270,7 +270,7 @@ export function safeDecode(text: string): string {
  * fragment naming a symbol wins (`pathlib.html#pathlib.Path`, the shape
  * Sphinx and mkdocstrings emit); otherwise the page path's last segment
  * names it when it reads as a symbol page: a dotted id (`pathlib.Path/`)
- * or a Markdown file (`Path.md`). A plain path segment (`/quick-ref/`, a
+ * or a Markdown file (`Path.md`). A plain path segment (`/doctip/`, a
  * site's own base path) is a page, not a symbol. Links with a scheme or
  * host (`https://docs.python.org/...#int`) point at another site's symbols
  * and never resolve, and only ids in the index count.

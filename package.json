@@ -1,5 +1,5 @@
 {
-  "name": "quick-ref",
+  "name": "doctip",
   "version": "0.1.0",
   "description": "Editor-style API hover tooltips for docs: signatures and docstrings on every API symbol in code blocks and prose. Docusaurus, Astro, Sphinx, MkDocs, or any other static site generator.",
   "keywords": [
@@ -7,12 +7,12 @@
     "astro",
     "astro-integration",
     "code",
+    "doctip",
     "documentation",
     "docusaurus",
     "docusaurus-plugin",
     "hover",
     "mkdocs",
-    "quick-ref",
     "sphinx",
     "tooltip"
   ],
@@ -27,7 +27,7 @@
     "url": "git+https://github.com/rachfop/quick-ref.git"
   },
   "bin": {
-    "quick-ref": "lib/cli/index.js"
+    "doctip": "lib/cli/index.js"
   },
   "files": [
     "lib",
@@ -60,7 +60,7 @@
       "types": "./lib/astro/client.d.ts",
       "default": "./lib/astro/client.js"
     },
-    "./browser": "./lib/browser/quick-ref.js",
+    "./browser": "./lib/browser/doctip.js",
     "./styles": "./lib/browser/styles.css",
     "./data": "./lib/fallback-data.json",
     "./config": "./lib/fallback-config.json",

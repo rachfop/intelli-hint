@@ -1,6 +1,6 @@
-declare module 'virtual:quick-ref/config' {
-  import type { QuickRefClientConfig } from '../browser/init';
-  const config: QuickRefClientConfig;
+declare module 'virtual:doctip/config' {
+  import type { DoctipClientConfig } from '../browser/init';
+  const config: DoctipClientConfig;
   export default config;
 }
 

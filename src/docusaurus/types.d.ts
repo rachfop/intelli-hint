@@ -1,10 +1,10 @@
 /**
  * The packed names JSON and the runtime config (infoUrl, preferPrefixes,
  * languages) are written by the plugin at site-config time and injected as
- * the aliased modules `quick-ref/data` and `quick-ref/config`. Declared for
+ * the aliased modules `doctip/data` and `doctip/config`. Declared for
  * tsc; resolved by the site's bundler.
  */
-declare module 'quick-ref/data' {
+declare module 'doctip/data' {
   const data: {
     tree: Record<string, string[]>;
     bases?: Record<string, string[]>;
@@ -13,7 +13,7 @@ declare module 'quick-ref/data' {
   export default data;
 }
 
-declare module 'quick-ref/config' {
+declare module 'doctip/config' {
   const config: {
     infoUrl: string;
     preferPrefixes: string[];
@@ -30,4 +30,4 @@ declare namespace require {
 }
 
 /** The package's own stylesheet export; the site's bundler loads it. */
-declare module 'quick-ref/styles';
+declare module 'doctip/styles';
