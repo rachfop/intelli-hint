@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * The quickinfo CLI.
+ * The quick-ref CLI.
  *
- *   quickinfo build <site-dir> [--out <dir>] [--served-at <path>] [--inventory <file>] [--no-assets]
- *   quickinfo assets <dir>
+ *   quick-ref build <site-dir> [--out <dir>] [--served-at <path>] [--inventory <file>] [--no-assets]
+ *   quick-ref assets <dir>
  *
  * `build` turns a built Sphinx or MkDocs (mkdocstrings) site into hover
  * data: ids, kinds, and reference links from the site's `objects.inv`;
@@ -21,25 +21,25 @@ import { extractPage, type ExtractedSymbol } from './extract';
 import { kindForRole, readInventory } from './inventory';
 
 const USAGE = `Usage:
-  quickinfo build <site-dir> [--out <dir>] [--served-at <path>] [--inventory <file>] [--no-assets]
-  quickinfo assets <dir>
+  quick-ref build <site-dir> [--out <dir>] [--served-at <path>] [--inventory <file>] [--no-assets]
+  quick-ref assets <dir>
 
-build   Write names.json, info.json, and quickinfo.js for a built Sphinx or
+build   Write names.json, info.json, and quick-ref.js for a built Sphinx or
         MkDocs (mkdocstrings) site, from its objects.inv and API pages.
-        --out        Output directory. Default: <site-dir>/_static/quickinfo
-                     when _static exists (Sphinx), else <site-dir>/quickinfo.
+        --out        Output directory. Default: <site-dir>/_static/quick-ref
+                     when _static exists (Sphinx), else <site-dir>/quick-ref.
         --served-at  Where the output is served, relative to the site root.
                      Default: --out's path inside <site-dir>, or its folder
                      name when --out is outside the site (a docs folder the
-                     generator copies to the root, like docs/quickinfo).
+                     generator copies to the root, like docs/quick-ref).
         --inventory  The objects.inv to read. Default: <site-dir>/objects.inv.
-        --no-assets  Skip copying quickinfo.js.
-assets  Copy quickinfo.js into <dir>.`;
+        --no-assets  Skip copying quick-ref.js.
+assets  Copy quick-ref.js into <dir>.`;
 
-const SCRIPT = path.join(__dirname, '..', 'browser', 'quickinfo.js');
+const SCRIPT = path.join(__dirname, '..', 'browser', 'quick-ref.js');
 
 function fail(message: string): never {
-  console.error(`quickinfo: ${message}\n\n${USAGE}`);
+  console.error(`quick-ref: ${message}\n\n${USAGE}`);
   process.exit(1);
 }
 
@@ -59,9 +59,9 @@ function* htmlFiles(dir: string, root = true): Generator<string> {
 }
 
 function copyScript(outDir: string): void {
-  if (!existsSync(SCRIPT)) fail(`standalone script missing at ${SCRIPT}; reinstall quickinfo`);
+  if (!existsSync(SCRIPT)) fail(`standalone script missing at ${SCRIPT}; reinstall quick-ref`);
   mkdirSync(outDir, { recursive: true });
-  copyFileSync(SCRIPT, path.join(outDir, 'quickinfo.js'));
+  copyFileSync(SCRIPT, path.join(outDir, 'quick-ref.js'));
 }
 
 function build(args: string[]): void {
@@ -85,8 +85,8 @@ function build(args: string[]): void {
   outDir = path.resolve(
     outDir ??
       (existsSync(path.join(siteDir, '_static'))
-        ? path.join(siteDir, '_static', 'quickinfo')
-        : path.join(siteDir, 'quickinfo')),
+        ? path.join(siteDir, '_static', 'quick-ref')
+        : path.join(siteDir, 'quick-ref')),
   );
   inventoryPath = path.resolve(inventoryPath ?? path.join(siteDir, 'objects.inv'));
   if (!existsSync(inventoryPath)) {
@@ -143,7 +143,7 @@ function build(args: string[]): void {
   if (assets) copyScript(outDir);
   const shown = path.relative(process.cwd(), outDir);
   console.log(
-    `quickinfo: ${ids.size} symbols (${extracted.size} with signatures) -> ${shown && !shown.startsWith('..') ? shown : outDir}`,
+    `quick-ref: ${ids.size} symbols (${extracted.size} with signatures) -> ${shown && !shown.startsWith('..') ? shown : outDir}`,
   );
 }
 
@@ -152,7 +152,7 @@ if (command === 'build') build(rest);
 else if (command === 'assets') {
   if (!rest[0]) fail('assets needs a directory');
   copyScript(path.resolve(rest[0]));
-  console.log(`quickinfo: wrote ${path.join(rest[0], 'quickinfo.js')}`);
+  console.log(`quick-ref: wrote ${path.join(rest[0], 'quick-ref.js')}`);
 } else if (command === '--help' || command === '-h' || command === undefined) {
   console.log(USAGE);
 } else fail(`unknown command ${command}`);

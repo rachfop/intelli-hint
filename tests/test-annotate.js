@@ -255,7 +255,7 @@ const rehype = require('../lib/rehype');
 function tempDataFile(payload) {
   const file = path.join(
     os.tmpdir(),
-    `quickinfo-test-${Date.now()}-${Math.random().toString(36).slice(2)}.json`,
+    `quick-ref-test-${Date.now()}-${Math.random().toString(36).slice(2)}.json`,
   );
   fs.writeFileSync(file, JSON.stringify(payload));
   return file;
@@ -415,10 +415,10 @@ check('rehype resolves inline code in same-site links by name', () => {
 });
 
 check('a plain path segment is a page, not a symbol', () => {
-  const index = buildIndex(['quickinfo', 'pathlib.Path'], {}, []);
-  assert.strictEqual(resolveHref('/quickinfo/', index), undefined);
+  const index = buildIndex(['collections.OrderedDict', 'pathlib.Path'], {}, []);
+  assert.strictEqual(resolveHref('/collections/', index), undefined);
   assert.strictEqual(resolveHref('/api/pathlib.Path/', index), 'pathlib.Path');
-  assert.strictEqual(resolveHref('quickinfo.md', index), 'quickinfo');
+  assert.strictEqual(resolveHref('collections.md', index), 'collections');
 });
 
 check('rehype skips excluded pages', () => {
@@ -435,9 +435,9 @@ check('rehype skips excluded pages', () => {
 check('rehype resolves a relative dataFile against the site directory', () => {
   const siteDir = tempSite();
   fs.writeFileSync(path.join(siteDir, 'docusaurus.config.js'), 'module.exports = {};');
-  fs.mkdirSync(path.join(siteDir, 'static', 'quickinfo'), { recursive: true });
+  fs.mkdirSync(path.join(siteDir, 'static', 'quick-ref'), { recursive: true });
   fs.writeFileSync(
-    path.join(siteDir, 'static', 'quickinfo', 'names.json'),
+    path.join(siteDir, 'static', 'quick-ref', 'names.json'),
     JSON.stringify({ ids: IDS }),
   );
   fs.mkdirSync(path.join(siteDir, 'docs'));
@@ -453,13 +453,13 @@ check('rehype resolves a relative dataFile against the site directory', () => {
 const docusaurus = require('../lib/docusaurus');
 
 function tempSite() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'quickinfo-site-'));
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'quick-ref-site-'));
 }
 
 check('validateOptions fills every default', () => {
   assert.deepStrictEqual(docusaurus.validateOptions({ options: undefined }), {
-    dataFile: 'static/quickinfo/names.json',
-    infoUrl: '/quickinfo/info.json',
+    dataFile: 'static/quick-ref/names.json',
+    infoUrl: '/quick-ref/info.json',
     preferPrefixes: [],
     languages: ['python'],
     exclude: [],
@@ -473,9 +473,9 @@ check('validateOptions rejects malformed options', () => {
 
 check('plugin packs the index and prefixes baseUrl onto infoUrl', () => {
   const siteDir = tempSite();
-  fs.mkdirSync(path.join(siteDir, 'static', 'quickinfo'), { recursive: true });
+  fs.mkdirSync(path.join(siteDir, 'static', 'quick-ref'), { recursive: true });
   fs.writeFileSync(
-    path.join(siteDir, 'static', 'quickinfo', 'names.json'),
+    path.join(siteDir, 'static', 'quick-ref', 'names.json'),
     JSON.stringify({ version: '7', ids: IDS, bases: BASES }),
   );
   const options = docusaurus.validateOptions({ options: {} });
@@ -485,18 +485,18 @@ check('plugin packs the index and prefixes baseUrl onto infoUrl', () => {
     path.join(__dirname, '..', 'lib', 'docusaurus', 'theme'),
   );
   const { alias } = instance.configureWebpack().resolve;
-  const packed = JSON.parse(fs.readFileSync(alias['quickinfo/data$'], 'utf8'));
+  const packed = JSON.parse(fs.readFileSync(alias['quick-ref/data$'], 'utf8'));
   assert.deepStrictEqual(unpackNames(packed).ids.sort(), [...IDS].sort());
   assert.strictEqual(packed.version, '7');
-  const config = JSON.parse(fs.readFileSync(alias['quickinfo/config$'], 'utf8'));
-  assert.strictEqual(config.infoUrl, '/docs/quickinfo/info.json');
+  const config = JSON.parse(fs.readFileSync(alias['quick-ref/config$'], 'utf8'));
+  assert.strictEqual(config.infoUrl, '/docs/quick-ref/info.json');
 });
 
 check('plugin with a missing index packs an empty one', () => {
   const siteDir = tempSite();
   const instance = docusaurus.default({ siteDir, baseUrl: '/' }, { dataFile: 'nope.json' });
   const packed = JSON.parse(
-    fs.readFileSync(instance.configureWebpack().resolve.alias['quickinfo/data$'], 'utf8'),
+    fs.readFileSync(instance.configureWebpack().resolve.alias['quick-ref/data$'], 'utf8'),
   );
   assert.deepStrictEqual(packed.tree, {});
 });
@@ -516,14 +516,14 @@ check('packed names round-trip', () => {
 });
 
 check('withBase resolves root-relative URLs under the base path', () => {
-  assert.strictEqual(withBase('/quickinfo/info.json', '/docs/'), '/docs/quickinfo/info.json');
+  assert.strictEqual(withBase('/quick-ref/info.json', '/docs/'), '/docs/quick-ref/info.json');
   // A path that merely starts like the base is still inside the site.
   assert.strictEqual(
-    withBase('/quickinfo/names.json', '/quickinfo'),
-    '/quickinfo/quickinfo/names.json',
+    withBase('/quick-ref/names.json', '/quick-ref'),
+    '/quick-ref/quick-ref/names.json',
   );
-  assert.strictEqual(withBase('/quickinfo/info.json', '/'), '/quickinfo/info.json');
-  assert.strictEqual(withBase('quickinfo/info.json', '/docs/'), 'quickinfo/info.json');
+  assert.strictEqual(withBase('/quick-ref/info.json', '/'), '/quick-ref/info.json');
+  assert.strictEqual(withBase('quick-ref/info.json', '/docs/'), 'quick-ref/info.json');
   assert.strictEqual(
     withBase('https://cdn.example/x.json', '/docs/'),
     'https://cdn.example/x.json',
@@ -650,7 +650,7 @@ check('extracts mkdocstrings signature, summary, and bases', () => {
   });
 });
 
-check('quickinfo build writes data and script beside each other', () => {
+check('quick-ref build writes data and script beside each other', () => {
   const site = tempSite();
   fs.mkdirSync(path.join(site, '_static'));
   fs.writeFileSync(path.join(site, 'objects.inv'), inventory(INVENTORY_LINES));
@@ -662,7 +662,7 @@ check('quickinfo build writes data and script beside each other', () => {
       stdio: 'pipe',
     },
   );
-  const out = path.join(site, '_static', 'quickinfo');
+  const out = path.join(site, '_static', 'quick-ref');
   const names = JSON.parse(fs.readFileSync(path.join(out, 'names.json'), 'utf8'));
   const info = JSON.parse(fs.readFileSync(path.join(out, 'info.json'), 'utf8'));
   assert.strictEqual(names.ids.length, 4);
@@ -674,18 +674,18 @@ check('quickinfo build writes data and script beside each other', () => {
     '../../driver.html#toy.driver.Accelerator',
   );
   assert.strictEqual(info['toy.driver.Accelerator'].kind, 'class');
-  assert.ok(fs.existsSync(path.join(out, 'quickinfo.js')));
+  assert.ok(fs.existsSync(path.join(out, 'quick-ref.js')));
 });
 
-check('quickinfo build links from where --out is served', () => {
+check('quick-ref build links from where --out is served', () => {
   const site = tempSite();
   fs.writeFileSync(path.join(site, 'objects.inv'), inventory(INVENTORY_LINES));
-  const docsOut = path.join(tempSite(), 'docs', 'quickinfo');
+  const docsOut = path.join(tempSite(), 'docs', 'quick-ref');
   execFileSync(process.execPath, [CLI, 'build', site, '--out', docsOut, '--no-assets'], {
     stdio: 'pipe',
   });
   const info = JSON.parse(fs.readFileSync(path.join(docsOut, 'info.json'), 'utf8'));
-  // Served at <root>/quickinfo/, one level below the root.
+  // Served at <root>/quick-ref/, one level below the root.
   assert.strictEqual(info['toy.driver.Device'].url, '../driver.html#toy.driver.Device');
   execFileSync(
     process.execPath,
@@ -696,14 +696,14 @@ check('quickinfo build links from where --out is served', () => {
   assert.strictEqual(info2['toy.driver.Device'].url, '../../driver.html#toy.driver.Device');
 });
 
-check('quickinfo build version changes when a docstring does', () => {
+check('quick-ref build version changes when a docstring does', () => {
   const site = tempSite();
   fs.mkdirSync(path.join(site, '_static'));
   fs.writeFileSync(path.join(site, 'objects.inv'), inventory(INVENTORY_LINES));
   const version = () => {
     execFileSync(process.execPath, [CLI, 'build', site, '--no-assets'], { stdio: 'pipe' });
     return JSON.parse(
-      fs.readFileSync(path.join(site, '_static', 'quickinfo', 'names.json'), 'utf8'),
+      fs.readFileSync(path.join(site, '_static', 'quick-ref', 'names.json'), 'utf8'),
     ).version;
   };
   fs.writeFileSync(path.join(site, 'driver.html'), SPHINX_PAGE);
@@ -712,13 +712,13 @@ check('quickinfo build version changes when a docstring does', () => {
   assert.notStrictEqual(version(), before);
 });
 
-check('quickinfo build survives malformed escapes in links', () => {
+check('quick-ref build survives malformed escapes in links', () => {
   const out = new Map();
   extractPage(SPHINX_PAGE.replace('href="#toy.driver.Device"', 'href="#bad%zz"'), TOY_IDS, out);
   assert.deepStrictEqual(out.get('toy.driver.Accelerator').bases, []);
 });
 
-check('quickinfo build fails clearly without an inventory', () => {
+check('quick-ref build fails clearly without an inventory', () => {
   const site = tempSite();
   assert.throws(
     () =>

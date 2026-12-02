@@ -1,8 +1,8 @@
-# quickinfo
+# quick-ref
 
 In an editor, hovering a symbol shows its signature and documentation,
 which the language server provides through the Language Server Protocol
-(LSP). quickinfo brings that hover to your API docs. Any mention of a
+(LSP). quick-ref brings that hover to your API docs. Any mention of a
 documented symbol, in prose, inline code, a code block, or a link, opens a
 tooltip with the symbol's kind, full name, signature, docstring summary,
 and a link to its reference page, and every other mention of the symbol on
@@ -16,78 +16,78 @@ navigates. Prose and inline code show the cue at rest. Inside a code block
 it appears when the pointer enters the block, so the sample reads as the
 source you'd paste into an editor until you look closely.
 
-quickinfo works with Docusaurus, Astro and Blume, Sphinx, MkDocs, and any
+quick-ref works with Docusaurus, Astro and Blume, Sphinx, MkDocs, and any
 other static site generator.
 
 Resolution is snippet-aware. After `import json`, the name `json.dumps`
 resolves to `json.dumps`. After `config = Path("app.toml")` with
 `from pathlib import Path`, the attribute `config.name` resolves to
-`pathlib.PurePath.name`: `Path` doesn't define `name` itself, so quickinfo
+`pathlib.PurePath.name`: `Path` doesn't define `name` itself, so quick-ref
 follows its documented base class, `PurePath`.
 
 Hovers read a names JSON listing the symbols, and an info JSON with
 signatures and doc summaries that the browser fetches on first hover. On
-Sphinx and MkDocs, `quickinfo build` writes both from the built site.
+Sphinx and MkDocs, `quick-ref build` writes both from the built site.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="media/hover-dark.png">
-  <img src="media/hover-light.png" alt="Hovering dumps in a Python code example on quickinfo's docs site shows a tooltip with the FUNCTION badge, the full name json.dumps, its signature, its doc summary, and a link to its reference page.">
+  <img src="media/hover-light.png" alt="Hovering dumps in a Python code example on quick-ref's docs site shows a tooltip with the FUNCTION badge, the full name json.dumps, its signature, its doc summary, and a link to its reference page.">
 </picture>
 
-The screenshot is captured from quickinfo's own docs site, where the hovers
+The screenshot is captured from quick-ref's own docs site, where the hovers
 run through the Astro integration. CI regenerates it on every
 change, so the README always shows the tool as it currently behaves.
 
 ## Install
 
 ```bash
-npm install quickinfo
+npm install quick-ref
 ```
 
 ## Set up your site
 
-The [docs site](https://rachfop.github.io/quickinfo/) has a full setup page
+The [docs site](https://rachfop.github.io/quick-ref/) has a full setup page
 for each generator. The short versions:
 
-**Docusaurus.** Put `names.json` and `info.json` in `static/quickinfo/`, then
+**Docusaurus.** Put `names.json` and `info.json` in `static/quick-ref/`, then
 register the plugin for code blocks and the rehype pass for prose:
 
 ```js
-const quickinfoRehype = require('quickinfo/rehype');
+const quickRefRehype = require('quick-ref/rehype');
 
 module.exports = {
-  plugins: [require.resolve('quickinfo/docusaurus')],
+  plugins: [require.resolve('quick-ref/docusaurus')],
   presets: [
     [
       'classic',
       {
-        docs: { rehypePlugins: [quickinfoRehype] },
-        pages: { rehypePlugins: [quickinfoRehype] },
+        docs: { rehypePlugins: [quick - refRehype] },
+        pages: { rehypePlugins: [quick - refRehype] },
       },
     ],
   ],
 };
 ```
 
-**Astro and Blume.** Put the data files in `public/quickinfo/` and add the
+**Astro and Blume.** Put the data files in `public/quick-ref/` and add the
 integration:
 
 ```ts
-import quickinfo from 'quickinfo/astro';
+import quick-ref from 'quick-ref/astro';
 
-export default defineConfig({ integrations: [quickinfo()] });
+export default defineConfig({ integrations: [quick-ref()] });
 ```
 
 **Sphinx.** Load the script in `conf.py`, then build the data after each
 Sphinx build:
 
 ```python
-html_js_files = [("quickinfo/quickinfo.js", {"defer": "defer"})]
+html_js_files = [("quick-ref/quick-ref.js", {"defer": "defer"})]
 ```
 
 ```bash
 sphinx-build -b html docs docs/_build/html
-npx quickinfo build docs/_build/html
+npx quick-ref build docs/_build/html
 ```
 
 **MkDocs** with mkdocstrings. Load the script and mark code block
@@ -95,7 +95,7 @@ languages in `mkdocs.yml`, then build the data after each MkDocs build:
 
 ```yaml
 extra_javascript:
-  - path: quickinfo/quickinfo.js
+  - path: quick-ref/quick-ref.js
     defer: true
 markdown_extensions:
   - pymdownx.highlight:
@@ -104,12 +104,12 @@ markdown_extensions:
 
 ```bash
 mkdocs build
-npx quickinfo build site
+npx quick-ref build site
 ```
 
 **Any other static site generator.** Copy the script next to your data
-files with `npx quickinfo assets <dir>`, and add
-`<script defer src="/quickinfo/quickinfo.js"></script>` to your template.
+files with `npx quick-ref assets <dir>`, and add
+`<script defer src="/quick-ref/quick-ref.js"></script>` to your template.
 
 ## Development
 
@@ -125,7 +125,7 @@ mkdocstrings) builds of a toy package. The e2e run builds their data with
 the CLI, serves them, and drives hover, highlight, keyboard focus, and
 Escape in Chromium.
 
-The docs site in `website/` runs quickinfo through the Astro integration.
+The docs site in `website/` runs quick-ref through the Astro integration.
 Its API reference page and hover data are generated from the JSDoc in
 `src/` by `npm run gen:api`, which runs before every site build. The
 screenshots above come from the site too. Regenerate them with:

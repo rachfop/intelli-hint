@@ -1,6 +1,6 @@
 /**
  * The standalone script for Sphinx, MkDocs, and any other static site:
- * one `<script defer>` tag that injects the styles, then boots quickinfo
+ * one `<script defer>` tag that injects the styles, then boots quick-ref
  * with options read from the tag's data attributes.
  *
  * Data URLs default to `names.json` and `info.json` next to the script
@@ -8,7 +8,7 @@
  * attributes at all, at any page depth.
  */
 import styles from './styles.css';
-import { initQuickinfo } from './init';
+import { initQuickRef } from './init';
 
 /**
  * Options for the standalone script, set as data attributes on its
@@ -55,9 +55,9 @@ function list(value: string | undefined, fallback: string[]): string[] {
 }
 
 function boot(script: HTMLScriptElement | null): void {
-  if (!document.querySelector('style[data-quickinfo]')) {
+  if (!document.querySelector('style[data-quick-ref]')) {
     const style = document.createElement('style');
-    style.setAttribute('data-quickinfo', '');
+    style.setAttribute('data-quick-ref', '');
     style.textContent = styles;
     document.head.append(style);
   }
@@ -65,7 +65,7 @@ function boot(script: HTMLScriptElement | null): void {
   // Relative data URLs resolve against the script, not the page.
   const base = script?.src || document.baseURI;
   const resolve = (url: string) => new URL(url, base).href;
-  void initQuickinfo({
+  void initQuickRef({
     namesUrl: resolve(data.namesUrl ?? 'names.json'),
     infoUrl: resolve(data.infoUrl ?? 'info.json'),
     preferPrefixes: list(data.preferPrefixes, []),

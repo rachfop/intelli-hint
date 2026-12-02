@@ -1,5 +1,5 @@
 /**
- * Styles for quickinfo hovers (see browser/hover.ts).
+ * Styles for quick-ref hovers (see browser/hover.ts).
  *
  * Hovering a mention highlights every instance of the same symbol on the
  * page and opens an IDE-style tooltip with the signature and docstring
@@ -39,7 +39,7 @@
  *   card. The `pre` selector holds for highlighted and unhighlighted
  *   blocks alike: Sphinx, MkDocs, Prism, and Shiki all wrap code in it.
  *
- * Colors come from the `--quickinfo-*` variables below, which default to
+ * Colors come from the `--quick-ref-*` variables below, which default to
  * the host theme's own palette: Docusaurus (`--ifm-*`), MkDocs Material
  * (`--md-*`), Sphinx Furo (`--color-*`), Blume (`--blume-*`), then a light
  * fallback. They're set on body, where those themes define their light
@@ -48,15 +48,15 @@
  * rule overrides them wherever this stylesheet loads.
  */
 :where(body) {
-  --quickinfo-bg: var(
+  --quick-ref-bg: var(
     --ifm-background-surface-color,
     var(--md-default-bg-color, var(--color-background-primary, var(--blume-background, #fff)))
   );
-  --quickinfo-fg: var(
+  --quick-ref-fg: var(
     --ifm-font-color-base,
     var(--md-default-fg-color, var(--color-foreground-primary, var(--blume-foreground, #222)))
   );
-  --quickinfo-border: var(
+  --quick-ref-border: var(
     --ifm-color-emphasis-300,
     var(--md-default-fg-color--lightest, var(--color-background-border, var(--blume-border, #bbb)))
   );
@@ -64,7 +64,7 @@
    * affordance promises interactivity, and a site's link color is the
    * palette readers already read as interactive. Brand primaries can be
    * near-black (MAX) while links carry the actual accent. */
-  --quickinfo-underline: var(
+  --quick-ref-underline: var(
     --ifm-link-color,
     var(--md-typeset-a-color, var(--color-link, var(--blume-accent, #02a17e)))
   );
@@ -72,34 +72,34 @@
    * follows the theme into its dark palette. The neutral grey covers
    * browsers without `color-mix()`; the `@supports` block below upgrades
    * it to the theme color where it is available. */
-  --quickinfo-wash: rgba(128, 128, 128, 0.14);
-  --quickinfo-muted: var(
+  --quick-ref-wash: rgba(128, 128, 128, 0.14);
+  --quick-ref-muted: var(
     --ifm-color-emphasis-600,
     var(
       --md-default-fg-color--light,
       var(--color-foreground-muted, var(--blume-muted-foreground, #888))
     )
   );
-  --quickinfo-highlight: var(
+  --quick-ref-highlight: var(
     --ifm-color-emphasis-200,
     var(
       --md-accent-fg-color--transparent,
       var(--color-highlighted-background, var(--blume-muted, #eee))
     )
   );
-  --quickinfo-code-bg: var(
+  --quick-ref-code-bg: var(
     --ifm-color-emphasis-100,
     var(--md-code-bg-color, var(--color-code-background, var(--blume-code-background, #f5f5f5)))
   );
-  --quickinfo-accent: var(
+  --quick-ref-accent: var(
     --ifm-color-primary,
     var(--md-accent-fg-color, var(--color-brand-primary, var(--blume-accent, #02a17e)))
   );
-  --quickinfo-link: var(
+  --quick-ref-link: var(
     --ifm-link-color,
     var(--md-typeset-a-color, var(--color-link, var(--blume-accent, #02a17e)))
   );
-  --quickinfo-mono: var(
+  --quick-ref-mono: var(
     --ifm-font-family-monospace,
     var(
       --md-code-font-family,
@@ -110,7 +110,7 @@
 
 @supports (background-color: color-mix(in srgb, red 10%, transparent)) {
   :where(body) {
-    --quickinfo-wash: color-mix(in srgb, var(--quickinfo-underline) 14%, transparent);
+    --quick-ref-wash: color-mix(in srgb, var(--quick-ref-underline) 14%, transparent);
   }
 }
 
@@ -123,7 +123,7 @@
    * scoped as `:root[data-theme=dark] .prose :where(pre.astro-code span)`,
    * which outranks a bare attribute selector. Without the flag the cue
    * vanishes inside every dark-mode code block on Astro and Blume sites.
-   * Sites recolor the cue through `--quickinfo-underline`.
+   * Sites recolor the cue through `--quick-ref-underline`.
    *
    * The `:not()` keeps the rule off tokens inside `pre`, so a highlighter's
    * own token decoration (a deprecated token's strikethrough, say) survives
@@ -131,11 +131,11 @@
   [data-api-id]:not(pre [data-api-id]) {
     text-decoration-line: underline !important;
     text-decoration-style: dotted !important;
-    text-decoration-color: var(--quickinfo-underline) !important;
+    text-decoration-color: var(--quick-ref-underline) !important;
     text-decoration-thickness: 1.5px !important;
     text-underline-offset: 0.15em;
     text-decoration-skip-ink: none;
-    background-color: var(--quickinfo-wash) !important;
+    background-color: var(--quick-ref-wash) !important;
     border-radius: 3px;
     cursor: help;
   }
@@ -152,7 +152,7 @@
   [data-api-id]:focus-visible,
   a:focus-visible [data-api-id] {
     text-decoration-line: underline !important;
-    background-color: var(--quickinfo-wash) !important;
+    background-color: var(--quick-ref-wash) !important;
     border-radius: 3px;
   }
 }
@@ -160,18 +160,18 @@
 /* Every mention of the symbol the card describes. It paints over the
  * cue's wash, so it carries the same weight as the cue rules above and
  * wins on document order inside a code block. */
-[data-api-id].quickinfo-hl,
-pre [data-api-id].quickinfo-hl {
-  background-color: var(--quickinfo-highlight) !important;
+[data-api-id].quick-ref-hl,
+pre [data-api-id].quick-ref-hl {
+  background-color: var(--quick-ref-highlight) !important;
   border-radius: 3px;
 }
 
-.quickinfo-tooltip {
+.quick-ref-tooltip {
   position: fixed;
   z-index: 1000;
-  background: var(--quickinfo-bg);
-  color: var(--quickinfo-fg);
-  border: 1px solid var(--quickinfo-border);
+  background: var(--quick-ref-bg);
+  color: var(--quick-ref-fg);
+  border: 1px solid var(--quick-ref-border);
   border-radius: 8px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
   padding: 0.75rem 0.9rem;
@@ -180,10 +180,10 @@ pre [data-api-id].quickinfo-hl {
    * the runtime measures the resulting (clamped) height before positioning. */
   max-height: calc(100vh - 16px);
   overflow-y: auto;
-  animation: quickinfo-in 100ms cubic-bezier(0, 0, 0.2, 1);
+  animation: quick-ref-in 100ms cubic-bezier(0, 0, 0.2, 1);
 }
 
-@keyframes quickinfo-in {
+@keyframes quick-ref-in {
   from {
     opacity: 0;
     transform: translateY(2px);
@@ -195,32 +195,32 @@ pre [data-api-id].quickinfo-hl {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .quickinfo-tooltip {
+  .quick-ref-tooltip {
     animation: none;
   }
 }
 
-.quickinfo-head {
+.quick-ref-head {
   display: flex;
   align-items: center;
   gap: 0.5rem;
   margin-bottom: 0.4rem;
 }
 
-.quickinfo-kind {
+.quick-ref-kind {
   flex-shrink: 0;
   font-size: 0.65rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--quickinfo-accent);
-  border: 1px solid var(--quickinfo-border);
+  color: var(--quick-ref-accent);
+  border: 1px solid var(--quick-ref-border);
   border-radius: 4px;
   padding: 0.05rem 0.3rem;
 }
 
-.quickinfo-name {
-  font-family: var(--quickinfo-mono);
+.quick-ref-name {
+  font-family: var(--quick-ref-mono);
   font-size: 0.85rem;
   word-break: break-all;
 }
@@ -230,42 +230,42 @@ pre [data-api-id].quickinfo-hl {
  * the name. The head row stays secondary to the signature block below,
  * and the muted path drops the "is this clickable?" ambiguity of a
  * uniformly emphasized dotted name. */
-.quickinfo-path {
-  color: var(--quickinfo-muted);
+.quick-ref-path {
+  color: var(--quick-ref-muted);
   font-size: 0.75rem;
 }
 
-.quickinfo-sig {
+.quick-ref-sig {
   margin: 0 0 0.45rem;
   padding: 0.45rem 0.55rem;
-  background: var(--quickinfo-code-bg);
+  background: var(--quick-ref-code-bg);
   border-radius: 6px;
-  border-left: 3px solid var(--quickinfo-accent);
+  border-left: 3px solid var(--quick-ref-accent);
 }
 
-.quickinfo-sig code {
-  font-family: var(--quickinfo-mono);
+.quick-ref-sig code {
+  font-family: var(--quick-ref-mono);
   font-size: 0.8rem;
   line-height: 1.45;
   white-space: pre-wrap;
   word-break: break-word;
 }
 
-.quickinfo-doc {
-  color: var(--quickinfo-fg);
+.quick-ref-doc {
+  color: var(--quick-ref-fg);
   line-height: 1.45;
   margin-bottom: 0.45rem;
 }
 
-.quickinfo-link {
+.quick-ref-link {
   font-size: 0.78rem;
-  color: var(--quickinfo-link);
+  color: var(--quick-ref-link);
 }
 
 /* Tooltips should never be reachable by the cue rules: nothing inside the
  * card opens another card. */
 @media (hover: hover) {
-  .quickinfo-tooltip [data-api-id] {
+  .quick-ref-tooltip [data-api-id] {
     text-decoration-line: none;
     cursor: auto;
   }

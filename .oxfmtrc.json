@@ -6,6 +6,6 @@
     "lib/**",
     "tests/e2e/sites/**",
     "website/docs/(reference)/api-reference.mdx",
-    "website/public/quickinfo/**"
+    "website/public/quick-ref/**"
   ]
 }

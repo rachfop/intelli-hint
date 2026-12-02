@@ -5,7 +5,7 @@
  * tests/e2e/sites holds pages from both generators' builds of a toy
  * package, trimmed of theme scripts and styles, with each build's
  * objects.inv. The run copies each site to a temp dir, runs
- * `quickinfo build` on it (as a site's CI would), serves it, and drives
+ * `quick-ref build` on it (as a site's CI would), serves it, and drives
  * the pages: annotation, hover, highlight, Escape, keyboard focus,
  * navigation chrome, nested pages.
  *
@@ -29,9 +29,9 @@ const SITES = [
     name: 'sphinx',
     guide: 'guide.html',
     nested: 'reference/driver.html',
-    out: '_static/quickinfo',
+    out: '_static/quick-ref',
   },
-  { name: 'mkdocs', guide: 'guide/', nested: 'reference/driver/', out: 'quickinfo' },
+  { name: 'mkdocs', guide: 'guide/', nested: 'reference/driver/', out: 'quick-ref' },
 ];
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json' };
@@ -60,7 +60,7 @@ const browser = await chromium.launch();
 
 for (const site of SITES) {
   console.log(`\n== ${site.name}`);
-  const root = mkdtempSync(path.join(tmpdir(), `quickinfo-e2e-${site.name}-`));
+  const root = mkdtempSync(path.join(tmpdir(), `quick-ref-e2e-${site.name}-`));
   cpSync(path.join(here, 'sites', site.name), root, { recursive: true });
   execFileSync(process.execPath, [cli, 'build', root, '--out', path.join(root, site.out)], {
     stdio: 'pipe',
@@ -119,10 +119,10 @@ for (const site of SITES) {
 
   await page.locator('pre [data-api-id="toyapi.driver.Accelerator"]').first().hover();
   await page
-    .waitForSelector('.quickinfo-tooltip .quickinfo-sig', { timeout: 5000 })
+    .waitForSelector('.quick-ref-tooltip .quick-ref-sig', { timeout: 5000 })
     .catch(() => {});
   const tip = await page
-    .$eval('.quickinfo-tooltip', (el) => ({
+    .$eval('.quick-ref-tooltip', (el) => ({
       text: el.innerText,
       href: el.querySelector('a')?.href,
       role: el.getAttribute('role'),
@@ -139,10 +139,10 @@ for (const site of SITES) {
     tip?.href,
   );
   check('tooltip has role=tooltip', tip?.role === 'tooltip');
-  const highlighted = await page.$$eval('.quickinfo-hl', (els) => els.length);
+  const highlighted = await page.$$eval('.quick-ref-hl', (els) => els.length);
   check('every instance highlighted', highlighted >= 2, `${highlighted}`);
   await page.keyboard.press('Escape');
-  check('Escape dismisses', (await page.$('.quickinfo-tooltip')) === null);
+  check('Escape dismisses', (await page.$('.quick-ref-tooltip')) === null);
 
   // A host stylesheet that decorates a token itself (a deprecated API's
   // strikethrough) must survive at rest; entering the block hands the
@@ -165,10 +165,10 @@ for (const site of SITES) {
     .focus();
   await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Tab');
-  await page.waitForSelector('.quickinfo-tooltip', { timeout: 3000 }).catch(() => {});
+  await page.waitForSelector('.quick-ref-tooltip', { timeout: 3000 }).catch(() => {});
   const described = await page.evaluate(
     () =>
-      document.querySelector('[aria-describedby="quickinfo-tooltip"]')?.textContent?.trim() ?? null,
+      document.querySelector('[aria-describedby="quick-ref-tooltip"]')?.textContent?.trim() ?? null,
   );
   check('keyboard focus opens the tooltip', described !== null, described ?? 'none');
 
@@ -195,9 +195,9 @@ for (const site of SITES) {
 // Pygments line numbers, a content callout, links out, a focusable <pre>.
 {
   console.log('\n== layouts');
-  const root = mkdtempSync(path.join(tmpdir(), 'quickinfo-e2e-layouts-'));
+  const root = mkdtempSync(path.join(tmpdir(), 'quick-ref-e2e-layouts-'));
   cpSync(path.join(here, 'sites', 'layouts'), root, { recursive: true });
-  execFileSync(process.execPath, [cli, 'assets', path.join(root, 'quickinfo')], { stdio: 'pipe' });
+  execFileSync(process.execPath, [cli, 'assets', path.join(root, 'quick-ref')], { stdio: 'pipe' });
   const server = await serve(root);
   const base = `http://localhost:${server.address().port}`;
   const page = await browser.newPage({ viewport: { width: 1200, height: 900 } });
@@ -235,20 +235,20 @@ for (const site of SITES) {
 
   await page.focus('pre[tabindex]');
   await page.waitForTimeout(300);
-  check('focusing a code block opens no tooltip', (await page.$('.quickinfo-tooltip')) === null);
+  check('focusing a code block opens no tooltip', (await page.$('.quick-ref-tooltip')) === null);
 
   await page.focus('#out');
   await page.keyboard.press('Tab');
-  await page.waitForSelector('.quickinfo-tooltip', { timeout: 3000 }).catch(() => {});
-  check('keyboard focus opens the tooltip', (await page.$('.quickinfo-tooltip')) !== null);
+  await page.waitForSelector('.quick-ref-tooltip', { timeout: 3000 }).catch(() => {});
+  check('keyboard focus opens the tooltip', (await page.$('.quick-ref-tooltip')) !== null);
   await page.keyboard.press('Tab');
-  const inTip = await page.evaluate(() => !!document.activeElement?.closest('.quickinfo-tooltip'));
+  const inTip = await page.evaluate(() => !!document.activeElement?.closest('.quick-ref-tooltip'));
   check('Tab moves into the tooltip link', inTip);
   await page.keyboard.press('Tab');
   await page.waitForTimeout(100);
   const after = await page.evaluate(() => document.activeElement?.id);
   check('Tab from the tooltip continues after the mention', after === 'after', after);
-  check('the tooltip closes when focus moves on', (await page.$('.quickinfo-tooltip')) === null);
+  check('the tooltip closes when focus moves on', (await page.$('.quick-ref-tooltip')) === null);
   check('no page errors', problems.length === 0, problems.join(' || '));
   await page.close();
   server.close();

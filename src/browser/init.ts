@@ -1,5 +1,5 @@
 /**
- * Boots quickinfo on a page that has no build-time annotation: loads the
+ * Boots quick-ref on a page that has no build-time annotation: loads the
  * names JSON, builds the index, annotates the document, and starts the
  * hover runtime. Shared by the Astro integration and the standalone
  * script that Sphinx, MkDocs, and any other static site load.
@@ -9,7 +9,7 @@ import { annotateDocument, type AnnotateOptions } from './annotate-dom';
 import { isTooltipNode, startHover } from './hover';
 
 /** The resolved config the browser entry receives. */
-export interface QuickinfoClientConfig {
+export interface QuickRefClientConfig {
   /** URL the browser fetches the names JSON from. */
   namesUrl: string;
   /** URL the runtime fetches the info JSON from. */
@@ -34,13 +34,13 @@ async function fetchNames(namesUrl: string): Promise<NamesJson | undefined> {
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     const data = (await resp.json()) as NamesJson;
     if (!Array.isArray(data.ids) || data.ids.length === 0) {
-      console.warn('quickinfo: names JSON holds no ids; hover disabled.');
+      console.warn('quick-ref: names JSON holds no ids; hover disabled.');
       return undefined;
     }
     return data;
   } catch (err) {
     console.warn(
-      `quickinfo: names JSON unavailable at "${namesUrl}" (${err instanceof Error ? err.message : err}); hover disabled.`,
+      `quick-ref: names JSON unavailable at "${namesUrl}" (${err instanceof Error ? err.message : err}); hover disabled.`,
     );
     return undefined;
   }
@@ -88,7 +88,7 @@ let booted = false;
  * @returns Resolves once the first annotation pass is done, or right away
  *   when the names JSON can't be loaded.
  */
-export async function initQuickinfo(config: QuickinfoClientConfig): Promise<void> {
+export async function initQuickRef(config: QuickRefClientConfig): Promise<void> {
   if (booted) return;
   booted = true;
   const data = await fetchNames(config.namesUrl);

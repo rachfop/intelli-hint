@@ -1,22 +1,22 @@
-import quickinfo from 'quickinfo/astro';
+import quickRef from 'quick-ref/astro';
 import { defineConfig } from 'blume';
 
 export default defineConfig({
-  title: 'quickinfo',
+  title: 'quick-ref',
   description: 'IDE-style API hovers for docs sites.',
   github: {
     owner: 'rachfop',
-    repo: 'quickinfo',
+    repo: 'quick-ref',
     dir: 'website',
   },
   lastModified: 'git',
   deployment: {
     site: 'https://rachfop.github.io',
-    base: '/quickinfo',
+    base: '/quick-ref',
   },
   integrations: [
-    // Serves public/quickinfo/names.json and info.json; the deploy base
+    // Serves public/quick-ref/names.json and info.json; the deploy base
     // path is prefixed automatically.
-    quickinfo(),
+    quickRef(),
   ],
 });

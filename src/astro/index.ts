@@ -1,6 +1,6 @@
 /**
  * Astro integration for IDE-style API hover on Astro sites, Blume
- * included: `quickinfo()` from `quickinfo/astro`.
+ * included: `quickRef()` from `quick-ref/astro`.
  *
  * Unlike the Docusaurus theme, which annotates at build time off the
  * prism token stream, this integration annotates in the browser: one
@@ -12,7 +12,7 @@
  * and lets it work identically in dev and production.
  *
  * The options reach the browser through a Vite virtual module
- * (`virtual:quickinfo/config`) so no global state or generated file is
+ * (`virtual:quick-ref/config`) so no global state or generated file is
  * needed; the entry (`./astro-client`) is injected with Astro's
  * injectScript, and the integration's Vite plugin redirects that import
  * to the client's TypeScript source so dev and build resolve it the
@@ -25,7 +25,7 @@
  * directly.
  */
 import path from 'path';
-import type { QuickinfoClientConfig } from '../browser/init';
+import type { QuickRefClientConfig } from '../browser/init';
 import { checkCommonOptions, DEFAULT_INFO_URL, DEFAULT_NAMES_URL, withBase } from '../lib/options';
 
 type InjectScript = (stage: 'page' | 'before-hydration', content: string) => void;
@@ -39,13 +39,13 @@ interface ConfigSetupParams {
   updateConfig: UpdateConfig;
 }
 
-const VIRTUAL_ID = 'virtual:quickinfo/config';
+const VIRTUAL_ID = 'virtual:quick-ref/config';
 const RESOLVED_VIRTUAL_ID = `\0${VIRTUAL_ID}`;
-const CLIENT_ID = 'quickinfo/astro-client';
+const CLIENT_ID = 'quick-ref/astro-client';
 
-function configVitePlugin(config: QuickinfoClientConfig) {
+function configVitePlugin(config: QuickRefClientConfig) {
   return {
-    name: 'quickinfo-config',
+    name: 'quick-ref-config',
     // pre: Vite's own resolver would claim the bare client specifier via
     // the package exports before this plugin could redirect it to source.
     enforce: 'pre' as const,
@@ -77,23 +77,23 @@ function configVitePlugin(config: QuickinfoClientConfig) {
  * @returns The Astro integration to add to `integrations`.
  * @example
  * ```ts
- * import quickinfo from 'quickinfo/astro';
+ * import quick-ref from 'quick-ref/astro';
  * import { defineConfig } from 'astro/config';
  *
- * // Serves public/quickinfo/names.json and info.json; no options needed.
+ * // Serves public/quick-ref/names.json and info.json; no options needed.
  * export default defineConfig({
- *   integrations: [quickinfo()],
+ *   integrations: [quick-ref()],
  * });
  * ```
  */
-function quickinfo(options?: quickinfo.QuickinfoAstroOptions): quickinfo.QuickinfoIntegration {
+function quickRef(options?: quickRef.QuickRefAstroOptions): quickRef.QuickRefIntegration {
   if (options !== undefined && (typeof options !== 'object' || options === null)) {
-    throw new Error('quickinfo: options must be an object');
+    throw new Error('quick-ref: options must be an object');
   }
   const raw = options ?? {};
   checkCommonOptions(raw as Record<string, unknown>);
   return {
-    name: 'quickinfo',
+    name: 'quick-ref',
     hooks: {
       'astro:config:setup': ({
         config: astroConfig,
@@ -103,7 +103,7 @@ function quickinfo(options?: quickinfo.QuickinfoAstroOptions): quickinfo.Quickin
         // Root-relative URLs get the site's base path, so the defaults
         // work on a site served under a subpath.
         const base = astroConfig?.base;
-        const config: QuickinfoClientConfig = {
+        const config: QuickRefClientConfig = {
           namesUrl: withBase(raw.namesUrl ?? DEFAULT_NAMES_URL, base),
           infoUrl: withBase(raw.infoUrl ?? DEFAULT_INFO_URL, base),
           preferPrefixes: raw.preferPrefixes ?? [],
@@ -115,30 +115,30 @@ function quickinfo(options?: quickinfo.QuickinfoAstroOptions): quickinfo.Quickin
             // Dev: the client entry is transformed from source, so it must
             // stay out of the dep optimizer (which would prebundle the
             // CJS build and fail on the virtual-module import).
-            optimizeDeps: { exclude: ['quickinfo'] },
+            optimizeDeps: { exclude: ['quick-ref'] },
           },
         });
-        injectScript('page', "import 'quickinfo/astro-client';");
+        injectScript('page', "import 'quick-ref/astro-client';");
       },
     },
   };
 }
 
-namespace quickinfo {
-  /** Options for the Astro integration, passed to `quickinfo()`. */
-  export type QuickinfoAstroOptions = {
+namespace quickRef {
+  /** Options for the Astro integration, passed to `quick-ref()`. */
+  export type QuickRefAstroOptions = {
     /**
      * URL the browser fetches the names JSON from. A root-relative URL
      * gets the site's `base` prefixed. Shape:
      * `{ids: string[], bases?: Record<string, string[]>, version?: string}`.
-     * @default '/quickinfo/names.json'
+     * @default '/quick-ref/names.json'
      */
     namesUrl?: string;
     /**
      * URL the runtime fetches the info JSON from, with `?v=<version>`
      * appended from the names JSON. A root-relative URL gets the site's
      * `base` prefixed.
-     * @default '/quickinfo/info.json'
+     * @default '/quick-ref/info.json'
      */
     infoUrl?: string;
     /**
@@ -154,12 +154,12 @@ namespace quickinfo {
     languages?: string[];
   };
 
-  export type QuickinfoClientConfig = import('../browser/init').QuickinfoClientConfig;
+  export type QuickRefClientConfig = import('../browser/init').QuickRefClientConfig;
 
-  export type QuickinfoIntegration = {
+  export type QuickRefIntegration = {
     name: string;
     hooks: { 'astro:config:setup': (params: ConfigSetupParams) => void };
   };
 }
 
-export = quickinfo;
+export = quickRef;

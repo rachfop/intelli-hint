@@ -29,7 +29,7 @@ interface InfoEntry {
 
 type InfoJson = Record<string, InfoEntry>;
 
-const TOOLTIP_ID = 'quickinfo-tooltip';
+const TOOLTIP_ID = 'quick-ref-tooltip';
 const TOOLTIP_MAX_WIDTH = 560;
 /** Viewport margin kept clear around the tooltip, in px. */
 const TOOLTIP_MARGIN_PX = 8;
@@ -67,7 +67,7 @@ function infoHref(): string {
 function fetchInfoJson(): Promise<InfoJson> {
   infoPromise ??= fetch(infoHref())
     .then((resp) => {
-      if (!resp.ok) throw new Error(`quickinfo: HTTP ${resp.status}`);
+      if (!resp.ok) throw new Error(`quick-ref: HTTP ${resp.status}`);
       return resp.json() as Promise<InfoJson>;
     })
     .catch((err) => {
@@ -144,22 +144,22 @@ function renderTooltip(id: string, info: InfoEntry | null | undefined, anchor: E
   const el = tooltip;
   const badge =
     info !== null && info !== undefined
-      ? `<span class="quickinfo-kind quickinfo-kind-${escapeHtml(info.kind)}">${escapeHtml(info.kind)}</span>`
+      ? `<span class="quick-ref-kind quick-ref-kind-${escapeHtml(info.kind)}">${escapeHtml(info.kind)}</span>`
       : '';
   const href = info?.url ? entryHref(info.url) : undefined;
   let body: string;
   if (info === undefined) {
-    body = '<div class="quickinfo-doc">Loading…</div>';
+    body = '<div class="quick-ref-doc">Loading…</div>';
   } else {
     body =
-      (info?.sig ? `<pre class="quickinfo-sig"><code>${escapeHtml(info.sig)}</code></pre>` : '') +
-      (info?.doc ? `<div class="quickinfo-doc">${escapeHtml(info.doc)}</div>` : '') +
+      (info?.sig ? `<pre class="quick-ref-sig"><code>${escapeHtml(info.sig)}</code></pre>` : '') +
+      (info?.doc ? `<div class="quick-ref-doc">${escapeHtml(info.doc)}</div>` : '') +
       (href
-        ? `<a class="quickinfo-link" href="${escapeHtml(href)}">View full reference →</a>`
+        ? `<a class="quick-ref-link" href="${escapeHtml(href)}">View full reference →</a>`
         : '');
   }
   el.id = TOOLTIP_ID;
-  el.className = 'quickinfo-tooltip';
+  el.className = 'quick-ref-tooltip';
   el.setAttribute('role', 'tooltip');
   // The qualified id reads as a locator: muted path, emphasized leaf.
   // Segments keep their real separators (a Python "path" is dotted), so
@@ -167,9 +167,9 @@ function renderTooltip(id: string, info: InfoEntry | null | undefined, anchor: E
   const lastDot = id.lastIndexOf('.');
   const leaf = escapeHtml(id.slice(lastDot + 1));
   const path =
-    lastDot > 0 ? `<span class="quickinfo-path">${escapeHtml(id.slice(0, lastDot))}.</span>` : '';
-  el.innerHTML = `<div class="quickinfo-head">${badge}<code class="quickinfo-name">${path}${leaf}</code></div>${body}`;
-  const link = el.querySelector<HTMLAnchorElement>('.quickinfo-link');
+    lastDot > 0 ? `<span class="quick-ref-path">${escapeHtml(id.slice(0, lastDot))}.</span>` : '';
+  el.innerHTML = `<div class="quick-ref-head">${badge}<code class="quick-ref-name">${path}${leaf}</code></div>${body}`;
+  const link = el.querySelector<HTMLAnchorElement>('.quick-ref-link');
   // Clicking the reference is a decisive act: close the tooltip so it
   // can't linger over the page it jumps to.
   link?.addEventListener('click', () => hide());
@@ -215,7 +215,7 @@ function destroyTooltip(): void {
 }
 
 function clearHighlight(): void {
-  for (const el of highlightEls) el.classList.remove('quickinfo-hl');
+  for (const el of highlightEls) el.classList.remove('quick-ref-hl');
   highlightEls = [];
   shownEl?.removeAttribute('aria-describedby');
 }
@@ -226,7 +226,7 @@ function show(el: Element, id: string, byFocus = false): void {
   shownEl = el;
   shownByFocus = byFocus;
   highlightEls = Array.from(document.querySelectorAll(`[data-api-id="${CSS.escape(id)}"]`));
-  for (const target of highlightEls) target.classList.add('quickinfo-hl');
+  for (const target of highlightEls) target.classList.add('quick-ref-hl');
   destroyTooltip();
   clearTimeout(graceTimer);
   if (infoCache) {
@@ -437,7 +437,7 @@ function onKeyDown(e: KeyboardEvent): void {
     return;
   }
   if (e.key !== 'Tab' || !shownByFocus || !focusOrigin) return;
-  const link = tooltip?.querySelector<HTMLAnchorElement>('.quickinfo-link');
+  const link = tooltip?.querySelector<HTMLAnchorElement>('.quick-ref-link');
   const active = document.activeElement;
   if (!e.shiftKey && link && active === focusOrigin) {
     e.preventDefault();

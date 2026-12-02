@@ -48,12 +48,12 @@ export function readInventory(buffer: Buffer): InventoryEntry[] {
   const header: string[] = [];
   for (let k = 0; k < 4; k++) {
     const end = buffer.indexOf(0x0a, offset);
-    if (end < 0) throw new Error('quickinfo: objects.inv header is truncated');
+    if (end < 0) throw new Error('quick-ref: objects.inv header is truncated');
     header.push(buffer.subarray(offset, end).toString('utf8'));
     offset = end + 1;
   }
   if (!(header[0] ?? '').startsWith('# Sphinx inventory version 2')) {
-    throw new Error(`quickinfo: unsupported inventory format: ${header[0]}`);
+    throw new Error(`quick-ref: unsupported inventory format: ${header[0]}`);
   }
   const body = inflateSync(buffer.subarray(offset)).toString('utf8');
   const entries: InventoryEntry[] = [];

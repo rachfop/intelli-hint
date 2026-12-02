@@ -1,6 +1,6 @@
-declare module 'virtual:quickinfo/config' {
-  import type { QuickinfoClientConfig } from '../browser/init';
-  const config: QuickinfoClientConfig;
+declare module 'virtual:quick-ref/config' {
+  import type { QuickRefClientConfig } from '../browser/init';
+  const config: QuickRefClientConfig;
   export default config;
 }
 

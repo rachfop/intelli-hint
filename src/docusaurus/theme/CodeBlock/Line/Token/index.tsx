@@ -30,7 +30,7 @@ export default function CodeBlockLineToken({
   return (
     <span
       {...props}
-      className={clsx(className, apiId && 'quickinfo-token')}
+      className={clsx(className, apiId && 'quick-ref-token')}
       data-api-id={apiId || undefined}
     />
   );

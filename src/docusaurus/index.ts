@@ -10,10 +10,10 @@
  *    highlight of every instance of a symbol plus a signature/docstring
  *    tooltip, loaded lazily from the info JSON,
  *  - webpack wiring that injects the packed index and the runtime options
- *    into the client bundle as aliased JSON modules (`quickinfo/data` and
- *    `quickinfo/config`), which works under both webpack and rspack.
+ *    into the client bundle as aliased JSON modules (`quick-ref/data` and
+ *    `quick-ref/config`), which works under both webpack and rspack.
  *
- * The rehype companion (`quickinfo/rehype`) annotates prose mentions at
+ * The rehype companion (`quick-ref/rehype`) annotates prose mentions at
  * build time and is registered by the consumer in its markdown config,
  * like any other rehype plugin.
  */
@@ -29,14 +29,14 @@ export interface PluginOptions {
    * Path to the names JSON your index generator writes, relative to the
    * site directory. Shape:
    * `{ids: string[], bases?: Record<string, string[]>, version?: string}`.
-   * @default 'static/quickinfo/names.json'
+   * @default 'static/quick-ref/names.json'
    */
   dataFile?: string;
   /**
    * URL the runtime fetches the info JSON from, with `?v=<version>`
    * appended from the names JSON. A root-relative URL gets the site's
    * `baseUrl` prefixed.
-   * @default '/quickinfo/info.json'
+   * @default '/quick-ref/info.json'
    */
   infoUrl?: string;
   /**
@@ -61,17 +61,17 @@ export interface PluginOptions {
   exclude?: string[];
 }
 
-const DEFAULT_DATA_FILE = 'static/quickinfo/names.json';
+const DEFAULT_DATA_FILE = 'static/quick-ref/names.json';
 
 function readNames(dataPath: string): NamesJson {
   if (!existsSync(dataPath)) return { ids: [] };
   try {
     const names = JSON.parse(readFileSync(dataPath, 'utf8')) as NamesJson;
     if (Array.isArray(names.ids)) return names;
-    console.warn(`quickinfo: "${dataPath}" has no "ids" array; hover disabled.`);
+    console.warn(`quick-ref: "${dataPath}" has no "ids" array; hover disabled.`);
   } catch (err) {
     console.warn(
-      `quickinfo: "${dataPath}" is not valid JSON (${err instanceof Error ? err.message : err}); hover disabled.`,
+      `quick-ref: "${dataPath}" is not valid JSON (${err instanceof Error ? err.message : err}); hover disabled.`,
     );
   }
   return { ids: [] };
@@ -90,13 +90,13 @@ function readNames(dataPath: string): NamesJson {
  * @example
  * ```js
  * module.exports = {
- *   plugins: [require.resolve('quickinfo/docusaurus')],
+ *   plugins: [require.resolve('quick-ref/docusaurus')],
  *   presets: [
  *     [
  *       'classic',
  *       {
  *         docs: {
- *           rehypePlugins: [require('quickinfo/rehype')],
+ *           rehypePlugins: [require('quick-ref/rehype')],
  *         },
  *       },
  *     ],
@@ -104,11 +104,11 @@ function readNames(dataPath: string): NamesJson {
  * };
  * ```
  */
-export default function pluginQuickinfo(context: LoadContext, options: PluginOptions): Plugin {
+export default function pluginQuickRef(context: LoadContext, options: PluginOptions): Plugin {
   const { siteDir, baseUrl } = context;
   const dataFile = options.dataFile ?? DEFAULT_DATA_FILE;
   const dataPath = path.resolve(siteDir, dataFile);
-  const outDir = path.join(siteDir, '.docusaurus', 'quickinfo');
+  const outDir = path.join(siteDir, '.docusaurus', 'quick-ref');
   const packedPath = path.join(outDir, 'data.json');
   const configPath = path.join(outDir, 'config.json');
   mkdirSync(outDir, { recursive: true });
@@ -121,7 +121,7 @@ export default function pluginQuickinfo(context: LoadContext, options: PluginOpt
       // First run before the docs prebuild generated the index: an empty
       // index keeps the site building, with hover inert.
       console.warn(
-        `quickinfo: dataFile "${dataFile}" not found; hover disabled until the index is generated.`,
+        `quick-ref: dataFile "${dataFile}" not found; hover disabled until the index is generated.`,
       );
     }
     writeFileSync(packedPath, JSON.stringify(packNames(readNames(dataPath))));
@@ -157,12 +157,12 @@ export default function pluginQuickinfo(context: LoadContext, options: PluginOpt
     };
   } catch {
     console.warn(
-      'quickinfo: could not resolve @docusaurus/theme-common; code annotation may be inert.',
+      'quick-ref: could not resolve @docusaurus/theme-common; code annotation may be inert.',
     );
   }
 
   return {
-    name: 'quickinfo',
+    name: 'quick-ref',
 
     getThemePath() {
       return path.join(__dirname, 'theme');
@@ -185,8 +185,8 @@ export default function pluginQuickinfo(context: LoadContext, options: PluginOpt
       return {
         resolve: {
           alias: {
-            'quickinfo/data$': packedPath,
-            'quickinfo/config$': configPath,
+            'quick-ref/data$': packedPath,
+            'quick-ref/config$': configPath,
             ...themeCommonAliases,
           },
         },
@@ -197,7 +197,7 @@ export default function pluginQuickinfo(context: LoadContext, options: PluginOpt
 
 /**
  * Validates the plugin options and fills in defaults. Docusaurus calls it
- * before `pluginQuickinfo`.
+ * before `pluginQuickRef`.
  *
  * @param options The raw options from `docusaurus.config.js`.
  * @returns The options with every default applied.
@@ -205,11 +205,11 @@ export default function pluginQuickinfo(context: LoadContext, options: PluginOpt
 export function validateOptions({ options }: { options: unknown }): PluginOptions {
   if (options === undefined) options = {};
   if (typeof options !== 'object' || options === null) {
-    throw new Error('quickinfo: options must be an object');
+    throw new Error('quick-ref: options must be an object');
   }
   const raw = options as Record<string, unknown>;
   if (raw.dataFile !== undefined && (typeof raw.dataFile !== 'string' || !raw.dataFile)) {
-    throw new Error('quickinfo: "dataFile" must be a path to the generated names JSON');
+    throw new Error('quick-ref: "dataFile" must be a path to the generated names JSON');
   }
   checkCommonOptions(raw);
   return {

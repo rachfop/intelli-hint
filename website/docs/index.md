@@ -5,7 +5,7 @@ description: Editor-style API hovers for Docusaurus, Astro, Sphinx, MkDocs, and 
 
 In an editor, hovering a symbol shows its signature and documentation,
 which the language server provides through the Language Server Protocol
-(LSP). quickinfo brings that hover to your API docs. Any mention of a
+(LSP). quick-ref brings that hover to your API docs. Any mention of a
 documented symbol, in prose, inline code, a code block, or a link, opens a
 tooltip with the symbol's kind, full name, signature, docstring summary,
 and a link to its reference page, and every other mention of the symbol on
@@ -19,7 +19,7 @@ navigates. Prose and inline code show the cue at rest. Inside a code block
 it appears when the pointer enters the block, so the sample reads as the
 source you'd paste into an editor until you look closely.
 
-quickinfo works with Docusaurus, Astro and Blume, Sphinx, MkDocs, and any
+quick-ref works with Docusaurus, Astro and Blume, Sphinx, MkDocs, and any
 other static site generator.
 
 ![Hovering dumps in a Python code example shows a tooltip with the FUNCTION badge, the full name json.dumps, its signature, its doc summary, and a link to its reference page.](/hover-light.png)
@@ -42,7 +42,7 @@ which inherits `name` from its documented base class, `PurePath`.
 
 ## Set up your site
 
-[Get started](/get-started) has one prompt that sets quickinfo up through
+[Get started](/get-started) has one prompt that sets quick-ref up through
 your LLM coding assistant. To set it up by hand, follow the integration page
 for your site generator:
 
@@ -50,7 +50,7 @@ for your site generator:
   build time.
 - [Astro](/astro) and [Blume](/blume): an integration annotates in the
   browser. The hovers on this site run that way.
-- [Sphinx](/sphinx) and [MkDocs](/mkdocs): the `quickinfo build` command
+- [Sphinx](/sphinx) and [MkDocs](/mkdocs): the `quick-ref build` command
   turns a built site's `objects.inv` and API pages into hover data, and one
   script tag does the rest.
 - [Any other static site generator](/script-tag): the same script tag,

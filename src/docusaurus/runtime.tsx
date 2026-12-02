@@ -7,7 +7,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { startHover } from '../browser/hover';
 import { getInfoVersion, siteConfig } from './site-data';
-import 'quickinfo/styles';
+import 'quick-ref/styles';
 
 /**
  * Starts the hover runtime and loads its styles. The plugin's `Root`
@@ -17,7 +17,7 @@ import 'quickinfo/styles';
  * @param children What to render inside; the runtime renders nothing of
  *   its own.
  */
-export default function QuickinfoRuntime({ children }: { children?: ReactNode }): ReactNode {
+export default function QuickRefRuntime({ children }: { children?: ReactNode }): ReactNode {
   useEffect(() => {
     startHover({ infoUrl: siteConfig().infoUrl, version: getInfoVersion() });
   }, []);

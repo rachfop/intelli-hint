@@ -25,12 +25,12 @@ import {
 } from './lib/annotate';
 
 /** Options for the rehype pass, passed in the markdown config. */
-interface RehypeQuickinfoOptions {
+interface RehypeQuickRefOptions {
   /**
    * Path to the names JSON your index generator writes. A relative path
    * resolves against the site directory (the nearest folder above each
    * page holding a `docusaurus.config.*`), the same base the plugin uses.
-   * @default 'static/quickinfo/names.json'
+   * @default 'static/quick-ref/names.json'
    */
   dataFile?: string;
   /**
@@ -108,31 +108,31 @@ function plainText(node: HastElement): string {
  *   is missing or empty, so a build before the index exists still passes.
  * @example
  * ```js
- * const quickinfoRehype = require('quickinfo/rehype');
- * const dataFile = path.resolve(__dirname, 'generated/quickinfo-names.json');
+ * const quickRefRehype = require('quick-ref/rehype');
+ * const dataFile = path.resolve(__dirname, 'generated/quick-ref-names.json');
  *
  * // In the docs plugin or preset options:
- * rehypePlugins: [[quickinfoRehype, { dataFile }]],
+ * rehypePlugins: [[quick-refRehype, { dataFile }]],
  * ```
  */
-function rehypeQuickinfo(
-  options: RehypeQuickinfoOptions = {},
+function rehypeQuickRef(
+  options: RehypeQuickRefOptions = {},
 ): (tree: Node, file?: PageFile) => void {
   if (typeof options !== 'object' || options === null) {
-    throw new Error('quickinfo: rehype options must be an object');
+    throw new Error('quick-ref: rehype options must be an object');
   }
   checkCommonOptions(options as Record<string, unknown>);
   if (options.dataFile !== undefined && typeof options.dataFile !== 'string') {
-    throw new Error('quickinfo: rehype "dataFile" must be a path');
+    throw new Error('quick-ref: rehype "dataFile" must be a path');
   }
   const exclude = options.exclude ?? [];
   if (
     !Array.isArray(exclude) ||
     exclude.some((e) => typeof e !== 'string' && !(e instanceof RegExp))
   ) {
-    throw new Error('quickinfo: rehype "exclude" must be an array of strings or RegExps');
+    throw new Error('quick-ref: rehype "exclude" must be an array of strings or RegExps');
   }
-  const dataFile = options.dataFile ?? 'static/quickinfo/names.json';
+  const dataFile = options.dataFile ?? 'static/quick-ref/names.json';
 
   // One index per resolved data path, loaded on first use: a relative path
   // can only be resolved once a page reveals where the site lives.
@@ -150,7 +150,7 @@ function rehypeQuickinfo(
         // Index not generated yet (e.g. first run before the docs
         // prebuild): annotate nothing; the build must not fail on it.
         console.warn(
-          `quickinfo: rehype dataFile "${resolved}" not readable; ` +
+          `quick-ref: rehype dataFile "${resolved}" not readable; ` +
             'prose mentions stay unannotated until the index is generated.',
         );
       }
@@ -250,10 +250,10 @@ function rehypeQuickinfo(
   };
 }
 
-// `export =`: `require('quickinfo/rehype')` returns the plugin function
+// `export =`: `require('quick-ref/rehype')` returns the plugin function
 // itself, the shape Docusaurus's MDX config checks for.
-namespace rehypeQuickinfo {
-  export type Options = RehypeQuickinfoOptions;
+namespace rehypeQuickRef {
+  export type Options = RehypeQuickRefOptions;
 }
 
-export = rehypeQuickinfo;
+export = rehypeQuickRef;

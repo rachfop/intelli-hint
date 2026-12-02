@@ -6,9 +6,9 @@
  */
 
 /** Where the names JSON is served unless an option says otherwise. */
-export const DEFAULT_NAMES_URL = '/quickinfo/names.json';
+export const DEFAULT_NAMES_URL = '/quick-ref/names.json';
 /** Where the info JSON is served unless an option says otherwise. */
-export const DEFAULT_INFO_URL = '/quickinfo/info.json';
+export const DEFAULT_INFO_URL = '/quick-ref/info.json';
 
 const LANGUAGES = ['python'];
 
@@ -17,7 +17,7 @@ const LANGUAGES = ['python'];
 export function checkCommonOptions(raw: Record<string, unknown>): void {
   for (const key of ['namesUrl', 'infoUrl']) {
     if (raw[key] !== undefined && typeof raw[key] !== 'string') {
-      throw new Error(`quickinfo: "${key}" must be a string`);
+      throw new Error(`quick-ref: "${key}" must be a string`);
     }
   }
   for (const key of ['preferPrefixes', 'languages', 'exclude']) {
@@ -26,7 +26,7 @@ export function checkCommonOptions(raw: Record<string, unknown>): void {
       value !== undefined &&
       (!Array.isArray(value) || value.some((item) => typeof item !== 'string'))
     ) {
-      throw new Error(`quickinfo: "${key}" must be an array of strings`);
+      throw new Error(`quick-ref: "${key}" must be an array of strings`);
     }
   }
   const unknown = ((raw.languages as string[] | undefined) ?? []).filter(
@@ -34,14 +34,14 @@ export function checkCommonOptions(raw: Record<string, unknown>): void {
   );
   if (unknown.length > 0) {
     throw new Error(
-      `quickinfo: unknown languages ${JSON.stringify(unknown)}; built in: ${JSON.stringify(LANGUAGES)}`,
+      `quick-ref: unknown languages ${JSON.stringify(unknown)}; built in: ${JSON.stringify(LANGUAGES)}`,
     );
   }
 }
 
 /**
  * Resolve a root-relative URL under a site's base path, so
- * `/quickinfo/info.json` works on a site served under `/docs/`: like a
+ * `/quick-ref/info.json` works on a site served under `/docs/`: like a
  * static asset path, a root-relative option URL names a path inside the
  * site. Relative and absolute URLs pass through.
  */
