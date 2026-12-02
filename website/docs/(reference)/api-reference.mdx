@@ -13,14 +13,14 @@ same source.
 
 ## Docusaurus plugin
 
-Import from `doctip/docusaurus`.
+Import from `doc-intelli-hint/docusaurus`.
 
-### pluginDoctip
+### pluginDocIntelliHint
 
 The Docusaurus plugin. Registers the theme components that annotate code blocks, aliases the packed names JSON and the runtime config into the client bundle, and mounts the hover runtime through `Root`. Prose mentions are annotated by the rehype pass, registered separately.
 
 ```ts
-pluginDoctip(context: LoadContext, options: PluginOptions): Plugin
+pluginDocIntelliHint(context: LoadContext, options: PluginOptions): Plugin
 ```
 
 #### Parameters
@@ -42,13 +42,13 @@ Returns `Plugin`: The Docusaurus plugin instance.
 
 ```js
 module.exports = {
-  plugins: [require.resolve('doctip/docusaurus')],
+  plugins: [require.resolve('doc-intelli-hint/docusaurus')],
   presets: [
     [
       'classic',
       {
         docs: {
-          rehypePlugins: [require('doctip/rehype')],
+          rehypePlugins: [require('doc-intelli-hint/rehype')],
         },
       },
     ],
@@ -58,7 +58,7 @@ module.exports = {
 
 ### validateOptions
 
-Validates the plugin options and fills in defaults. Docusaurus calls it before `pluginDoctip`.
+Validates the plugin options and fills in defaults. Docusaurus calls it before `pluginDocIntelliHint`.
 
 ```ts
 validateOptions({ options }: { options: unknown }): PluginOptions
@@ -83,12 +83,12 @@ Options for the Docusaurus plugin, passed in `docusaurus.config.js`.
 <TypeTable type={{
   "dataFile": {
     "type": "string",
-    "default": "'static/doctip/names.json'",
+    "default": "'static/doc-intelli-hint/names.json'",
     "description": "Path to the names JSON your index generator writes, relative to the site directory. Shape: {ids: string[], bases?: Record<string, string[]>, version?: string}."
   },
   "infoUrl": {
     "type": "string",
-    "default": "'/doctip/info.json'",
+    "default": "'/doc-intelli-hint/info.json'",
     "description": "URL the runtime fetches the info JSON from, with ?v=<version> appended from the names JSON. A root-relative URL gets the site's baseUrl prefixed."
   },
   "preferPrefixes": {
@@ -108,14 +108,14 @@ Options for the Docusaurus plugin, passed in `docusaurus.config.js`.
   }
 }} />
 
-### DoctipRuntime
+### DocIntelliHintRuntime
 
-Import from `doctip/docusaurus/runtime`.
+Import from `doc-intelli-hint/docusaurus/runtime`.
 
 Starts the hover runtime and loads its styles. The plugin's `Root` mounts it; mount it yourself (around your layout) only when another plugin's `Root` replaces this one.
 
 ```ts
-DoctipRuntime({ children }: { children?: ReactNode }): ReactNode
+DocIntelliHintRuntime({ children }: { children?: ReactNode }): ReactNode
 ```
 
 #### Parameters
@@ -132,21 +132,21 @@ Returns `ReactNode`.
 
 ## Rehype pass
 
-Import from `doctip/rehype`.
+Import from `doc-intelli-hint/rehype`.
 
-### rehypeDoctip
+### rehypeDocIntelliHint
 
-The rehype pass. Stamps `data-doctip-id` onto prose mentions of API symbols at build time: inline code, and links to API pages. A mention annotates only when it resolves to one symbol; a link to an API page names its symbol even when the bare name is ambiguous.
+The rehype pass. Stamps `data-doc-intelli-hint-id` onto prose mentions of API symbols at build time: inline code, and links to API pages. A mention annotates only when it resolves to one symbol; a link to an API page names its symbol even when the bare name is ambiguous.
 
 ```ts
-rehypeDoctip(options?: RehypeDoctipOptions): (tree: Node, file?: PageFile) => void
+rehypeDocIntelliHint(options?: RehypeDocIntelliHintOptions): (tree: Node, file?: PageFile) => void
 ```
 
 #### Parameters
 
 <TypeTable type={{
   "options": {
-    "type": "RehypeDoctipOptions",
+    "type": "RehypeDocIntelliHintOptions",
     "default": "{}",
     "description": "Rehype pass options."
   }
@@ -155,21 +155,21 @@ rehypeDoctip(options?: RehypeDoctipOptions): (tree: Node, file?: PageFile) => vo
 Returns `(tree: Node, file?: PageFile) => void`: The rehype transformer. It annotates nothing when `dataFile` is missing or empty, so a build before the index exists still passes.
 
 ```js
-const doctipRehype = require('doctip/rehype');
-const dataFile = path.resolve(__dirname, 'generated/doctip-names.json');
+const docIntelliHintRehype = require('doc-intelli-hint/rehype');
+const dataFile = path.resolve(__dirname, 'generated/doc-intelli-hint-names.json');
 
 // In the docs plugin or preset options:
-rehypePlugins: [[doctipRehype, { dataFile }]],
+rehypePlugins: [[docIntelliHintRehype, { dataFile }]],
 ```
 
-### RehypeDoctipOptions
+### RehypeDocIntelliHintOptions
 
 Options for the rehype pass, passed in the markdown config.
 
 <TypeTable type={{
   "dataFile": {
     "type": "string",
-    "default": "'static/doctip/names.json'",
+    "default": "'static/doc-intelli-hint/names.json'",
     "description": "Path to the names JSON your index generator writes. A relative path resolves against the site directory (the nearest folder above each page holding a docusaurus.config.*), the same base the plugin uses."
   },
   "preferPrefixes": {
@@ -186,50 +186,50 @@ Options for the rehype pass, passed in the markdown config.
 
 ## Astro integration
 
-Import from `doctip/astro`.
+Import from `doc-intelli-hint/astro`.
 
-### doctip
+### docIntelliHint
 
-The Astro integration, for Blume and plain Astro sites. Injects one script on every page that fetches the names JSON, stamps `data-doctip-id` onto prose mentions and Python code blocks in the DOM, and wires the tooltip. Annotation runs in the browser, so it works with any Markdown processor and behaves the same in dev and production.
+The Astro integration, for Blume and plain Astro sites. Injects one script on every page that fetches the names JSON, stamps `data-doc-intelli-hint-id` onto prose mentions and Python code blocks in the DOM, and wires the tooltip. Annotation runs in the browser, so it works with any Markdown processor and behaves the same in dev and production.
 
 ```ts
-doctip(options?: doctip.DoctipAstroOptions): doctip.DoctipIntegration
+docIntelliHint(options?: docIntelliHint.DocIntelliHintAstroOptions): docIntelliHint.DocIntelliHintIntegration
 ```
 
 #### Parameters
 
 <TypeTable type={{
   "options": {
-    "type": "doctip.DoctipAstroOptions",
+    "type": "docIntelliHint.DocIntelliHintAstroOptions",
     "description": "Integration options."
   }
 }} />
 
-Returns `doctip.DoctipIntegration`: The Astro integration to add to `integrations`.
+Returns `docIntelliHint.DocIntelliHintIntegration`: The Astro integration to add to `integrations`.
 
 ```ts
-import doctip from 'doctip/astro';
+import docIntelliHint from 'doc-intelli-hint/astro';
 import { defineConfig } from 'astro/config';
 
-// Serves public/doctip/names.json and info.json; no options needed.
+// Serves public/doc-intelli-hint/names.json and info.json; no options needed.
 export default defineConfig({
-  integrations: [doctip()],
+  integrations: [docIntelliHint()],
 });
 ```
 
-### DoctipAstroOptions
+### DocIntelliHintAstroOptions
 
-Options for the Astro integration, passed to `doctip()`.
+Options for the Astro integration, passed to `docIntelliHint()`.
 
 <TypeTable type={{
   "namesUrl": {
     "type": "string",
-    "default": "'/doctip/names.json'",
+    "default": "'/doc-intelli-hint/names.json'",
     "description": "URL the browser fetches the names JSON from. A root-relative URL gets the site's base prefixed. Shape: {ids: string[], bases?: Record<string, string[]>, version?: string}."
   },
   "infoUrl": {
     "type": "string",
-    "default": "'/doctip/info.json'",
+    "default": "'/doc-intelli-hint/info.json'",
     "description": "URL the runtime fetches the info JSON from, with ?v=<version> appended from the names JSON. A root-relative URL gets the site's base prefixed."
   },
   "preferPrefixes": {
@@ -251,7 +251,7 @@ Options for the Astro integration, passed to `doctip()`.
 
 ## Standalone script
 
-The script for Sphinx, MkDocs, and any other static site, shipped as `doctip/browser` and copied next to its data by the CLI. Options are data attributes on its script tag.
+The script for Sphinx, MkDocs, and any other static site, shipped as `doc-intelli-hint/browser` and copied next to its data by the CLI. Options are data attributes on its script tag.
 
 ### ScriptAttributes
 
@@ -291,43 +291,43 @@ Builds hover data from a built Sphinx or MkDocs (mkdocstrings) site: ids, kinds,
 
 ```text
 Usage:
-  doctip build <site-dir> [--out <dir>] [--served-at <path>] [--inventory <file>] [--no-assets]
-  doctip assets <dir>
-  doctip --help | --version
+  doc-intelli-hint build <site-dir> [--out <dir>] [--served-at <path>] [--inventory <file>] [--no-assets]
+  doc-intelli-hint assets <dir>
+  doc-intelli-hint --help | --version
 
-build   Write names.json, info.json, and doctip.js for a built Sphinx or
+build   Write names.json, info.json, and doc-intelli-hint.js for a built Sphinx or
         MkDocs (mkdocstrings) site, from its objects.inv and API pages.
-        --out        Output directory. Default: <site-dir>/_static/doctip
-                     when _static exists (Sphinx), else <site-dir>/doctip.
+        --out        Output directory. Default: <site-dir>/_static/doc-intelli-hint
+                     when _static exists (Sphinx), else <site-dir>/doc-intelli-hint.
         --served-at  Where the output is served, relative to the site root.
                      Default: --out's path inside <site-dir>, or its folder
                      name when --out is outside the site (a docs folder the
-                     generator copies to the root, like docs/doctip).
+                     generator copies to the root, like docs/doc-intelli-hint).
         --inventory  The objects.inv to read. Default: <site-dir>/objects.inv.
-        --no-assets  Skip copying doctip.js.
-assets  Copy doctip.js into <dir>.
+        --no-assets  Skip copying doc-intelli-hint.js.
+assets  Copy doc-intelli-hint.js into <dir>.
 
 -h, --help     Print this help. Works after a command too.
--v, --version  Print the doctip version.
+-v, --version  Print the doc-intelli-hint version.
 ```
 
 ## Browser runtime
 
 What the Astro integration and the standalone script run on every page. Sites reach it through those adapters.
 
-### initDoctip
+### initDocIntelliHint
 
 Boot the runtime: load the names JSON, annotate the current document, wire the hover listeners, and keep annotating as the page changes. A second call is a no-op.
 
 ```ts
-initDoctip(config: DoctipClientConfig): Promise<void>
+initDocIntelliHint(config: DocIntelliHintClientConfig): Promise<void>
 ```
 
 #### Parameters
 
 <TypeTable type={{
   "config": {
-    "type": "DoctipClientConfig",
+    "type": "DocIntelliHintClientConfig",
     "required": true,
     "description": "Where the data lives and what to annotate, with defaults applied."
   }
@@ -335,7 +335,7 @@ initDoctip(config: DoctipClientConfig): Promise<void>
 
 Returns `Promise<void>`: Resolves once the first annotation pass is done, or right away when the names JSON can't be loaded.
 
-### DoctipClientConfig
+### DocIntelliHintClientConfig
 
 The resolved config the browser entry receives.
 
@@ -372,7 +372,7 @@ The resolved config the browser entry receives.
 
 ## Resolution engine
 
-Import from `doctip`.
+Import from `doc-intelli-hint`.
 
 Pure functions over the index that `buildIndex` returns, shared by every adapter: the Docusaurus theme components, the rehype pass, and the browser annotator.
 
@@ -518,7 +518,7 @@ Returns `string | undefined`: The symbol id, or `undefined` when the mention is 
 
 ### resolveHref
 
-Extract a symbol id from a link to an API page on the same site. A fragment naming a symbol wins (`pathlib.html#pathlib.Path`, the shape Sphinx and mkdocstrings emit); otherwise the page path's last segment names it when it reads as a symbol page: a dotted id (`pathlib.Path/`) or a Markdown file (`Path.md`). A plain path segment (`/doctip/`, a site's own base path) is a page, not a symbol. Links with a scheme or host (`https://docs.python.org/...#int`) point at another site's symbols and never resolve, and only ids in the index count.
+Extract a symbol id from a link to an API page on the same site. A fragment naming a symbol wins (`pathlib.html#pathlib.Path`, the shape Sphinx and mkdocstrings emit); otherwise the page path's last segment names it when it reads as a symbol page: a dotted id (`pathlib.Path/`) or a Markdown file (`Path.md`). A plain path segment (`/doc-intelli-hint/`, a site's own base path) is a page, not a symbol. Links with a scheme or host (`https://docs.python.org/...#int`) point at another site's symbols and never resolve, and only ids in the index count.
 
 ```ts
 resolveHref(href: string, index: SymbolIndex): string | undefined

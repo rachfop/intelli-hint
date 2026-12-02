@@ -15,8 +15,8 @@
  *    turns the file into a broken hybrid. Theme packages ship ESM for this
  *    reason. Shared code lands in chunks so the runtime and the code
  *    block components share one copy of the engine.
- *  - Bundles the standalone browser script (lib/browser/doctip.js): one
- *    self-contained IIFE, styles inlined, for sites that load doctip
+ *  - Bundles the standalone browser script (lib/browser/doc-intelli-hint.js): one
+ *    self-contained IIFE, styles inlined, for sites that load doc-intelli-hint
  *    with a plain <script> tag (Sphinx, MkDocs, anything static).
  */
 const fs = require('fs');
@@ -74,9 +74,9 @@ esbuild.buildSync({
     'clsx',
     '@docusaurus/*',
     '@theme-init/*',
-    'doctip/data',
-    'doctip/config',
-    'doctip/styles',
+    'doc-intelli-hint/data',
+    'doc-intelli-hint/config',
+    'doc-intelli-hint/styles',
   ],
   logLevel: 'warning',
 });
@@ -86,7 +86,7 @@ console.log('bundle: src/docusaurus client modules -> lib/docusaurus (ESM)');
 
 esbuild.buildSync({
   entryPoints: [path.join(root, 'src', 'browser', 'standalone.ts')],
-  outfile: path.join(lib, 'browser', 'doctip.js'),
+  outfile: path.join(lib, 'browser', 'doc-intelli-hint.js'),
   bundle: true,
   format: 'iife',
   platform: 'browser',
@@ -98,4 +98,4 @@ esbuild.buildSync({
 });
 // tsc's CommonJS copy of the entry imports a stylesheet Node can't load.
 fs.rmSync(path.join(lib, 'browser', 'standalone.js'), { force: true });
-console.log('bundle: src/browser/standalone.ts -> lib/browser/doctip.js');
+console.log('bundle: src/browser/standalone.ts -> lib/browser/doc-intelli-hint.js');

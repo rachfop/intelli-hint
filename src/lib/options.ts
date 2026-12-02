@@ -6,9 +6,9 @@
  */
 
 /** Where the names JSON is served unless an option says otherwise. */
-export const DEFAULT_NAMES_URL = '/doctip/names.json';
+export const DEFAULT_NAMES_URL = '/doc-intelli-hint/names.json';
 /** Where the info JSON is served unless an option says otherwise. */
-export const DEFAULT_INFO_URL = '/doctip/info.json';
+export const DEFAULT_INFO_URL = '/doc-intelli-hint/info.json';
 
 const LANGUAGES = ['python'];
 
@@ -22,13 +22,13 @@ export function checkCommonOptions(raw: Record<string, unknown>, known: readonly
   const unknownKeys = Object.keys(raw).filter((key) => !known.includes(key));
   if (unknownKeys.length > 0) {
     console.warn(
-      `doctip: ignoring unknown options ${JSON.stringify(unknownKeys)}; ` +
+      `doc-intelli-hint: ignoring unknown options ${JSON.stringify(unknownKeys)}; ` +
         `known: ${JSON.stringify(known)}`,
     );
   }
   for (const key of ['namesUrl', 'infoUrl']) {
     if (raw[key] !== undefined && typeof raw[key] !== 'string') {
-      throw new Error(`doctip: "${key}" must be a string`);
+      throw new Error(`doc-intelli-hint: "${key}" must be a string`);
     }
   }
   checkStringList('preferPrefixes', raw.preferPrefixes);
@@ -38,14 +38,14 @@ export function checkCommonOptions(raw: Record<string, unknown>, known: readonly
   );
   if (unknown.length > 0) {
     throw new Error(
-      `doctip: unknown languages ${JSON.stringify(unknown)}; built in: ${JSON.stringify(LANGUAGES)}`,
+      `doc-intelli-hint: unknown languages ${JSON.stringify(unknown)}; built in: ${JSON.stringify(LANGUAGES)}`,
     );
   }
 }
 
 /**
  * Resolve a root-relative URL under a site's base path, so
- * `/doctip/info.json` works on a site served under `/docs/`: like a
+ * `/doc-intelli-hint/info.json` works on a site served under `/docs/`: like a
  * static asset path, a root-relative option URL names a path inside the
  * site. Relative and absolute URLs pass through.
  */
@@ -61,6 +61,6 @@ export function checkStringList(key: string, value: unknown): void {
     value !== undefined &&
     (!Array.isArray(value) || value.some((item) => typeof item !== 'string'))
   ) {
-    throw new Error(`doctip: "${key}" must be an array of strings`);
+    throw new Error(`doc-intelli-hint: "${key}" must be an array of strings`);
   }
 }

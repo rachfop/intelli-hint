@@ -1,5 +1,5 @@
 {
-  "infoUrl": "/doctip/info.json",
+  "infoUrl": "/doc-intelli-hint/info.json",
   "preferPrefixes": [],
   "languages": ["python"],
   "exclude": []

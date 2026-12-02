@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
- * The doctip CLI.
+ * The doc-intelli-hint CLI.
  *
- *   doctip build <site-dir> [--out <dir>] [--served-at <path>] [--inventory <file>] [--no-assets]
- *   doctip assets <dir>
- *   doctip --help | --version
+ *   doc-intelli-hint build <site-dir> [--out <dir>] [--served-at <path>] [--inventory <file>] [--no-assets]
+ *   doc-intelli-hint assets <dir>
+ *   doc-intelli-hint --help | --version
  *
  * `build` turns a built Sphinx or MkDocs (mkdocstrings) site into hover
  * data: ids, kinds, and reference links from the site's `objects.inv`;
@@ -30,35 +30,35 @@ import { extractPage, type ExtractedSymbol } from './extract';
 import { kindForRole, readInventory } from './inventory';
 
 const USAGE = `Usage:
-  doctip build <site-dir> [--out <dir>] [--served-at <path>] [--inventory <file>] [--no-assets]
-  doctip assets <dir>
-  doctip --help | --version
+  doc-intelli-hint build <site-dir> [--out <dir>] [--served-at <path>] [--inventory <file>] [--no-assets]
+  doc-intelli-hint assets <dir>
+  doc-intelli-hint --help | --version
 
-build   Write names.json, info.json, and doctip.js for a built Sphinx or
+build   Write names.json, info.json, and doc-intelli-hint.js for a built Sphinx or
         MkDocs (mkdocstrings) site, from its objects.inv and API pages.
-        --out        Output directory. Default: <site-dir>/_static/doctip
-                     when _static exists (Sphinx), else <site-dir>/doctip.
+        --out        Output directory. Default: <site-dir>/_static/doc-intelli-hint
+                     when _static exists (Sphinx), else <site-dir>/doc-intelli-hint.
         --served-at  Where the output is served, relative to the site root.
                      Default: --out's path inside <site-dir>, or its folder
                      name when --out is outside the site (a docs folder the
-                     generator copies to the root, like docs/doctip).
+                     generator copies to the root, like docs/doc-intelli-hint).
         --inventory  The objects.inv to read. Default: <site-dir>/objects.inv.
-        --no-assets  Skip copying doctip.js.
-assets  Copy doctip.js into <dir>.
+        --no-assets  Skip copying doc-intelli-hint.js.
+assets  Copy doc-intelli-hint.js into <dir>.
 
 -h, --help     Print this help. Works after a command too.
--v, --version  Print the doctip version.`;
+-v, --version  Print the doc-intelli-hint version.`;
 
 /** Paths from lib/cli/, where the compiled CLI runs. */
-const SCRIPT = path.join(__dirname, '..', 'browser', 'doctip.js');
+const SCRIPT = path.join(__dirname, '..', 'browser', 'doc-intelli-hint.js');
 const PACKAGE_JSON = path.join(__dirname, '..', '..', 'package.json');
 
 /**
- * Print `doctip: <message>` and exit 1. Usage errors append the usage
+ * Print `doc-intelli-hint: <message>` and exit 1. Usage errors append the usage
  * text; errors about a file or directory pass `usage: false`.
  */
 function fail(message: string, { usage = true } = {}): never {
-  console.error(`doctip: ${message}${usage ? `\n\n${USAGE}` : ''}`);
+  console.error(`doc-intelli-hint: ${message}${usage ? `\n\n${USAGE}` : ''}`);
   process.exit(1);
 }
 
@@ -103,9 +103,10 @@ function* htmlFiles(dir: string, root = true): Generator<string> {
 }
 
 function copyScript(outDir: string): void {
-  if (!existsSync(SCRIPT)) fail(`standalone script missing at ${SCRIPT}; reinstall doctip`);
+  if (!existsSync(SCRIPT))
+    fail(`standalone script missing at ${SCRIPT}; reinstall doc-intelli-hint`);
   mkdirSync(outDir, { recursive: true });
-  copyFileSync(SCRIPT, path.join(outDir, 'doctip.js'));
+  copyFileSync(SCRIPT, path.join(outDir, 'doc-intelli-hint.js'));
 }
 
 function build(args: string[]): void {
@@ -142,8 +143,8 @@ function build(args: string[]): void {
   outDir = path.resolve(
     outDir ??
       (existsSync(path.join(siteDir, '_static'))
-        ? path.join(siteDir, '_static', 'doctip')
-        : path.join(siteDir, 'doctip')),
+        ? path.join(siteDir, '_static', 'doc-intelli-hint')
+        : path.join(siteDir, 'doc-intelli-hint')),
   );
   inventoryPath = path.resolve(inventoryPath ?? path.join(siteDir, 'objects.inv'));
   if (!existsSync(inventoryPath)) {
@@ -205,7 +206,7 @@ function build(args: string[]): void {
   if (assets) copyScript(outDir);
   const shown = path.relative(process.cwd(), outDir);
   console.log(
-    `doctip: ${ids.size} symbols (${extracted.size} with signatures) -> ${shown && !shown.startsWith('..') ? shown : outDir}`,
+    `doc-intelli-hint: ${ids.size} symbols (${extracted.size} with signatures) -> ${shown && !shown.startsWith('..') ? shown : outDir}`,
   );
 }
 
@@ -219,7 +220,7 @@ function assetsCommand(args: string[]): void {
   }
   if (!dir) fail('assets needs a directory');
   copyScript(path.resolve(dir));
-  console.log(`doctip: wrote ${path.join(dir, 'doctip.js')}`);
+  console.log(`doc-intelli-hint: wrote ${path.join(dir, 'doc-intelli-hint.js')}`);
 }
 
 function main(argv: string[]): void {

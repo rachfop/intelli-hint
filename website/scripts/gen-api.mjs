@@ -7,8 +7,8 @@
  *  - docs/(reference)/api-reference.mdx: one section per entry point, with a
  *    signature block and a Blume TypeTable for each function's parameters
  *    and each interface's properties.
- *  - public/doctip/names.json and info.json: the index and tooltip
- *    data the site's own doctip() integration serves, plus the real
+ *  - public/doc-intelli-hint/names.json and info.json: the index and tooltip
+ *    data the site's own docIntelliHint() integration serves, plus the real
  *    Python standard library entries in demo/python.json for the site's
  *    live examples.
  *
@@ -29,7 +29,7 @@ const root = path.resolve(website, '..');
 
 /**
  * Reference links in info.json, relative to info.json itself
- * (public/doctip/info.json): the runtime resolves them against the info
+ * (public/doc-intelli-hint/info.json): the runtime resolves them against the info
  * JSON's URL, so they follow the site's deploy base.
  */
 const PAGE_ROUTE = '../api-reference';
@@ -45,15 +45,15 @@ const SECTIONS = [
   {
     title: 'Docusaurus plugin',
     file: 'src/docusaurus/index.ts',
-    importFrom: 'doctip/docusaurus',
+    importFrom: 'doc-intelli-hint/docusaurus',
     items: [
-      'pluginDoctip',
+      'pluginDocIntelliHint',
       'validateOptions',
       'PluginOptions',
       {
-        name: 'DoctipRuntime',
+        name: 'DocIntelliHintRuntime',
         file: 'src/docusaurus/runtime.tsx',
-        importFrom: 'doctip/docusaurus/runtime',
+        importFrom: 'doc-intelli-hint/docusaurus/runtime',
       },
     ],
     bareMembers: true,
@@ -61,15 +61,15 @@ const SECTIONS = [
   {
     title: 'Rehype pass',
     file: 'src/rehype.ts',
-    importFrom: 'doctip/rehype',
-    items: ['rehypeDoctip', 'RehypeDoctipOptions'],
+    importFrom: 'doc-intelli-hint/rehype',
+    items: ['rehypeDocIntelliHint', 'RehypeDocIntelliHintOptions'],
     bareMembers: true,
   },
   {
     title: 'Astro integration',
     file: 'src/astro/index.ts',
-    importFrom: 'doctip/astro',
-    items: ['doctip', 'DoctipAstroOptions'],
+    importFrom: 'doc-intelli-hint/astro',
+    items: ['docIntelliHint', 'DocIntelliHintAstroOptions'],
     bareMembers: true,
   },
   {
@@ -77,7 +77,7 @@ const SECTIONS = [
     file: 'src/browser/standalone.ts',
     intro:
       'The script for Sphinx, MkDocs, and any other static site, shipped as ' +
-      '`doctip/browser` and copied next to its data by the CLI. Options ' +
+      '`doc-intelli-hint/browser` and copied next to its data by the CLI. Options ' +
       'are data attributes on its script tag.',
     items: ['ScriptAttributes'],
   },
@@ -97,12 +97,12 @@ const SECTIONS = [
     intro:
       'What the Astro integration and the standalone script run on every ' +
       'page. Sites reach it through those adapters.',
-    items: ['initDoctip', 'DoctipClientConfig'],
+    items: ['initDocIntelliHint', 'DocIntelliHintClientConfig'],
   },
   {
     title: 'Resolution engine',
     file: 'src/lib/annotate.ts',
-    importFrom: 'doctip',
+    importFrom: 'doc-intelli-hint',
     intro:
       'Pure functions over the index that `buildIndex` returns, shared by ' +
       'every adapter: the Docusaurus theme components, the rehype pass, and ' +
@@ -130,10 +130,10 @@ const SECTIONS = [
 
 /** Tooltip badge per item; functions and interfaces default by node kind. */
 const KINDS = {
-  pluginDoctip: 'plugin',
-  rehypeDoctip: 'plugin',
-  doctip: 'integration',
-  DoctipRuntime: 'component',
+  pluginDocIntelliHint: 'plugin',
+  rehypeDocIntelliHint: 'plugin',
+  docIntelliHint: 'integration',
+  DocIntelliHintRuntime: 'component',
   ScriptAttributes: 'attributes',
 };
 
@@ -406,7 +406,7 @@ function buildHoverData(sections) {
   const version = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')).version;
   // The site's live examples hover real Python standard library
   // symbols; their data lives in demo/python.json, beside the
-  // generated doctip symbols.
+  // generated doc-intelli-hint symbols.
   const demo = JSON.parse(readFileSync(path.join(website, 'demo/python.json'), 'utf8'));
   for (const id of demo.ids) add(id, demo.info[id]);
   return { names: { version, ids: Object.keys(info), bases: demo.bases }, info };
@@ -453,8 +453,8 @@ const sections = SECTIONS.map((section) => {
 const { names, info } = buildHoverData(sections);
 const outputs = [
   [path.join(website, 'docs/(reference)/api-reference.mdx'), renderPage(sections)],
-  [path.join(website, 'public/doctip/names.json'), `${JSON.stringify(names, null, 2)}\n`],
-  [path.join(website, 'public/doctip/info.json'), `${JSON.stringify(info, null, 2)}\n`],
+  [path.join(website, 'public/doc-intelli-hint/names.json'), `${JSON.stringify(names, null, 2)}\n`],
+  [path.join(website, 'public/doc-intelli-hint/info.json'), `${JSON.stringify(info, null, 2)}\n`],
 ];
 
 const check = process.argv.includes('--check');

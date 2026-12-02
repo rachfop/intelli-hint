@@ -1,5 +1,5 @@
 /**
- * Styles for doctip hovers (see browser/hover.ts).
+ * Styles for doc-intelli-hint hovers (see browser/hover.ts).
  *
  * Hovering a mention highlights every instance of the same symbol on the
  * page and opens an IDE-style tooltip with the signature and docstring
@@ -39,7 +39,7 @@
  *   card. The `pre` selector holds for highlighted and unhighlighted
  *   blocks alike: Sphinx, MkDocs, Prism, and Shiki all wrap code in it.
  *
- * Colors come from the `--doctip-*` variables below, which default to
+ * Colors come from the `--doc-intelli-hint-*` variables below, which default to
  * the host theme's own palette: Docusaurus (`--ifm-*`), MkDocs Material
  * (`--md-*`), Sphinx Furo (`--color-*`), Blume (`--blume-*`), then a light
  * fallback. They're set on body, where those themes define their light
@@ -48,15 +48,15 @@
  * rule overrides them wherever this stylesheet loads.
  */
 :where(body) {
-  --doctip-bg: var(
+  --doc-intelli-hint-bg: var(
     --ifm-background-surface-color,
     var(--md-default-bg-color, var(--color-background-primary, var(--blume-background, #fff)))
   );
-  --doctip-fg: var(
+  --doc-intelli-hint-fg: var(
     --ifm-font-color-base,
     var(--md-default-fg-color, var(--color-foreground-primary, var(--blume-foreground, #222)))
   );
-  --doctip-border: var(
+  --doc-intelli-hint-border: var(
     --ifm-color-emphasis-300,
     var(--md-default-fg-color--lightest, var(--color-background-border, var(--blume-border, #bbb)))
   );
@@ -64,7 +64,7 @@
    * affordance promises interactivity, and a site's link color is the
    * palette readers already read as interactive. Brand primaries can be
    * near-black (MAX) while links carry the actual accent. */
-  --doctip-underline: var(
+  --doc-intelli-hint-underline: var(
     --ifm-link-color,
     var(--md-typeset-a-color, var(--color-link, var(--blume-accent, #02a17e)))
   );
@@ -72,34 +72,34 @@
    * follows the theme into its dark palette. The neutral grey covers
    * browsers without `color-mix()`; the `@supports` block below upgrades
    * it to the theme color where it is available. */
-  --doctip-wash: rgba(128, 128, 128, 0.14);
-  --doctip-muted: var(
+  --doc-intelli-hint-wash: rgba(128, 128, 128, 0.14);
+  --doc-intelli-hint-muted: var(
     --ifm-color-emphasis-600,
     var(
       --md-default-fg-color--light,
       var(--color-foreground-muted, var(--blume-muted-foreground, #888))
     )
   );
-  --doctip-highlight: var(
+  --doc-intelli-hint-highlight: var(
     --ifm-color-emphasis-200,
     var(
       --md-accent-fg-color--transparent,
       var(--color-highlighted-background, var(--blume-muted, #eee))
     )
   );
-  --doctip-code-bg: var(
+  --doc-intelli-hint-code-bg: var(
     --ifm-color-emphasis-100,
     var(--md-code-bg-color, var(--color-code-background, var(--blume-code-background, #f5f5f5)))
   );
-  --doctip-accent: var(
+  --doc-intelli-hint-accent: var(
     --ifm-color-primary,
     var(--md-accent-fg-color, var(--color-brand-primary, var(--blume-accent, #02a17e)))
   );
-  --doctip-link: var(
+  --doc-intelli-hint-link: var(
     --ifm-link-color,
     var(--md-typeset-a-color, var(--color-link, var(--blume-accent, #02a17e)))
   );
-  --doctip-mono: var(
+  --doc-intelli-hint-mono: var(
     --ifm-font-family-monospace,
     var(
       --md-code-font-family,
@@ -110,7 +110,7 @@
 
 @supports (background-color: color-mix(in srgb, red 10%, transparent)) {
   :where(body) {
-    --doctip-wash: color-mix(in srgb, var(--doctip-underline) 14%, transparent);
+    --doc-intelli-hint-wash: color-mix(in srgb, var(--doc-intelli-hint-underline) 14%, transparent);
   }
 }
 
@@ -123,19 +123,19 @@
    * scoped as `:root[data-theme=dark] .prose :where(pre.astro-code span)`,
    * which outranks a bare attribute selector. Without the flag the cue
    * vanishes inside every dark-mode code block on Astro and Blume sites.
-   * Sites recolor the cue through `--doctip-underline`.
+   * Sites recolor the cue through `--doc-intelli-hint-underline`.
    *
    * The `:not()` keeps the rule off tokens inside `pre`, so a highlighter's
    * own token decoration (a deprecated token's strikethrough, say) survives
    * in code blocks at rest. */
-  [data-doctip-id]:not(pre [data-doctip-id]) {
+  [data-doc-intelli-hint-id]:not(pre [data-doc-intelli-hint-id]) {
     text-decoration-line: underline !important;
     text-decoration-style: dotted !important;
-    text-decoration-color: var(--doctip-underline) !important;
+    text-decoration-color: var(--doc-intelli-hint-underline) !important;
     text-decoration-thickness: 1.5px !important;
     text-underline-offset: 0.15em;
     text-decoration-skip-ink: none;
-    background-color: var(--doctip-wash) !important;
+    background-color: var(--doc-intelli-hint-wash) !important;
     border-radius: 3px;
     cursor: help;
   }
@@ -143,14 +143,14 @@
   /* Code blocks: the cue waits for the pointer to enter the block, or for
    * focus to land inside it. The tokens still read as source at rest, but
    * the cursor promises the hover. See the note at the top of this file. */
-  pre [data-doctip-id] {
+  pre [data-doc-intelli-hint-id] {
     cursor: help;
   }
 
-  pre:hover [data-doctip-id],
-  pre:focus-within [data-doctip-id] {
+  pre:hover [data-doc-intelli-hint-id],
+  pre:focus-within [data-doc-intelli-hint-id] {
     text-decoration-line: underline !important;
-    background-color: var(--doctip-wash) !important;
+    background-color: var(--doc-intelli-hint-wash) !important;
     border-radius: 3px;
   }
 }
@@ -159,33 +159,33 @@
  * ones with a keyboard attached (an iPad with a keyboard cover reports
  * `hover: none`), so the focused mention wears the full cue whatever the
  * hover capability. */
-[data-doctip-id]:focus-visible,
-a:focus-visible [data-doctip-id] {
+[data-doc-intelli-hint-id]:focus-visible,
+a:focus-visible [data-doc-intelli-hint-id] {
   text-decoration-line: underline !important;
   text-decoration-style: dotted !important;
-  text-decoration-color: var(--doctip-underline) !important;
+  text-decoration-color: var(--doc-intelli-hint-underline) !important;
   text-decoration-thickness: 1.5px !important;
   text-underline-offset: 0.15em;
   text-decoration-skip-ink: none;
-  background-color: var(--doctip-wash) !important;
+  background-color: var(--doc-intelli-hint-wash) !important;
   border-radius: 3px;
 }
 
 /* Every mention of the symbol the card describes. It paints over the
  * cue's wash, so it carries the same weight as the cue rules above and
  * wins on document order inside a code block. */
-[data-doctip-id].doctip-hl,
-pre [data-doctip-id].doctip-hl {
-  background-color: var(--doctip-highlight) !important;
+[data-doc-intelli-hint-id].doc-intelli-hint-hl,
+pre [data-doc-intelli-hint-id].doc-intelli-hint-hl {
+  background-color: var(--doc-intelli-hint-highlight) !important;
   border-radius: 3px;
 }
 
-.doctip-tooltip {
+.doc-intelli-hint-tooltip {
   position: fixed;
   z-index: 1000;
-  background: var(--doctip-bg);
-  color: var(--doctip-fg);
-  border: 1px solid var(--doctip-border);
+  background: var(--doc-intelli-hint-bg);
+  color: var(--doc-intelli-hint-fg);
+  border: 1px solid var(--doc-intelli-hint-border);
   border-radius: 8px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
   padding: 0.75rem 0.9rem;
@@ -194,10 +194,10 @@ pre [data-doctip-id].doctip-hl {
    * the runtime measures the resulting (clamped) height before positioning. */
   max-height: calc(100vh - 16px);
   overflow-y: auto;
-  animation: doctip-in 100ms cubic-bezier(0, 0, 0.2, 1);
+  animation: doc-intelli-hint-in 100ms cubic-bezier(0, 0, 0.2, 1);
 }
 
-@keyframes doctip-in {
+@keyframes doc-intelli-hint-in {
   from {
     opacity: 0;
     transform: translateY(2px);
@@ -209,32 +209,32 @@ pre [data-doctip-id].doctip-hl {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .doctip-tooltip {
+  .doc-intelli-hint-tooltip {
     animation: none;
   }
 }
 
-.doctip-head {
+.doc-intelli-hint-head {
   display: flex;
   align-items: center;
   gap: 0.5rem;
   margin-bottom: 0.4rem;
 }
 
-.doctip-kind {
+.doc-intelli-hint-kind {
   flex-shrink: 0;
   font-size: 0.65rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--doctip-accent);
-  border: 1px solid var(--doctip-border);
+  color: var(--doc-intelli-hint-accent);
+  border: 1px solid var(--doc-intelli-hint-border);
   border-radius: 4px;
   padding: 0.05rem 0.3rem;
 }
 
-.doctip-name {
-  font-family: var(--doctip-mono);
+.doc-intelli-hint-name {
+  font-family: var(--doc-intelli-hint-mono);
   font-size: 0.85rem;
   word-break: break-all;
 }
@@ -244,43 +244,43 @@ pre [data-doctip-id].doctip-hl {
  * the name. The head row stays secondary to the signature block below,
  * and the muted path drops the "is this clickable?" ambiguity of a
  * uniformly emphasized dotted name. */
-.doctip-path {
-  color: var(--doctip-muted);
+.doc-intelli-hint-path {
+  color: var(--doc-intelli-hint-muted);
   font-size: 0.75rem;
 }
 
-.doctip-sig {
+.doc-intelli-hint-sig {
   margin: 0 0 0.45rem;
   padding: 0.45rem 0.55rem;
-  background: var(--doctip-code-bg);
+  background: var(--doc-intelli-hint-code-bg);
   border-radius: 6px;
-  border-left: 3px solid var(--doctip-accent);
+  border-left: 3px solid var(--doc-intelli-hint-accent);
 }
 
-.doctip-sig code {
-  font-family: var(--doctip-mono);
+.doc-intelli-hint-sig code {
+  font-family: var(--doc-intelli-hint-mono);
   font-size: 0.8rem;
   line-height: 1.45;
   white-space: pre-wrap;
   word-break: break-word;
 }
 
-.doctip-doc {
-  color: var(--doctip-fg);
+.doc-intelli-hint-doc {
+  color: var(--doc-intelli-hint-fg);
   line-height: 1.45;
   margin-bottom: 0.45rem;
 }
 
-.doctip-link {
+.doc-intelli-hint-link {
   font-size: 0.78rem;
-  color: var(--doctip-link);
+  color: var(--doc-intelli-hint-link);
 }
 
 /* Nothing inside the card opens another card, so nothing inside it wears
  * the cue, even if a host script marks a name there. The cue rules flag
  * their paint `!important`, so this rule does too, and its id selector
  * outranks them. */
-#doctip-tooltip [data-doctip-id] {
+#doc-intelli-hint-tooltip [data-doc-intelli-hint-id] {
   text-decoration-line: none !important;
   background-color: transparent !important;
   cursor: auto;

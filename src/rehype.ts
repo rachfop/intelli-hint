@@ -1,6 +1,6 @@
 /**
  * Rehype plugin that marks inline code mentions of API symbols with
- * `data-doctip-id`, so the hover runtime can highlight all instances of a
+ * `data-doc-intelli-hint-id`, so the hover runtime can highlight all instances of a
  * symbol on a page and show its signature in a tooltip, including prose
  * mentions outside code blocks, like Verso does for Lean docs.
  *
@@ -24,12 +24,12 @@ import {
 } from './lib/annotate';
 
 /** Options for the rehype pass, passed in the markdown config. */
-interface RehypeDoctipOptions {
+interface RehypeDocIntelliHintOptions {
   /**
    * Path to the names JSON your index generator writes. A relative path
    * resolves against the site directory (the nearest folder above each
    * page holding a `docusaurus.config.*`), the same base the plugin uses.
-   * @default 'static/doctip/names.json'
+   * @default 'static/doc-intelli-hint/names.json'
    */
   dataFile?: string;
   /**
@@ -112,7 +112,7 @@ function plainText(node: HastElement): string {
 }
 
 /**
- * The rehype pass. Stamps `data-doctip-id` onto prose mentions of API
+ * The rehype pass. Stamps `data-doc-intelli-hint-id` onto prose mentions of API
  * symbols at build time: inline code, and links to API pages. A mention
  * annotates only when it resolves to one symbol; a link to an API page
  * names its symbol even when the bare name is ambiguous.
@@ -122,29 +122,31 @@ function plainText(node: HastElement): string {
  *   is missing or empty, so a build before the index exists still passes.
  * @example
  * ```js
- * const doctipRehype = require('doctip/rehype');
- * const dataFile = path.resolve(__dirname, 'generated/doctip-names.json');
+ * const docIntelliHintRehype = require('doc-intelli-hint/rehype');
+ * const dataFile = path.resolve(__dirname, 'generated/doc-intelli-hint-names.json');
  *
  * // In the docs plugin or preset options:
- * rehypePlugins: [[doctipRehype, { dataFile }]],
+ * rehypePlugins: [[docIntelliHintRehype, { dataFile }]],
  * ```
  */
-function rehypeDoctip(options: RehypeDoctipOptions = {}): (tree: Node, file?: PageFile) => void {
+function rehypeDocIntelliHint(
+  options: RehypeDocIntelliHintOptions = {},
+): (tree: Node, file?: PageFile) => void {
   if (typeof options !== 'object' || options === null) {
-    throw new Error('doctip: rehype options must be an object');
+    throw new Error('doc-intelli-hint: rehype options must be an object');
   }
   checkCommonOptions(options as Record<string, unknown>, ['dataFile', 'preferPrefixes', 'exclude']);
   if (options.dataFile !== undefined && typeof options.dataFile !== 'string') {
-    throw new Error('doctip: rehype "dataFile" must be a path');
+    throw new Error('doc-intelli-hint: rehype "dataFile" must be a path');
   }
   const exclude = options.exclude ?? [];
   if (
     !Array.isArray(exclude) ||
     exclude.some((e) => typeof e !== 'string' && !(e instanceof RegExp))
   ) {
-    throw new Error('doctip: rehype "exclude" must be an array of strings or RegExps');
+    throw new Error('doc-intelli-hint: rehype "exclude" must be an array of strings or RegExps');
   }
-  const dataFile = options.dataFile ?? 'static/doctip/names.json';
+  const dataFile = options.dataFile ?? 'static/doc-intelli-hint/names.json';
   // A `g` or `y` RegExp keeps its position between test() calls, which
   // would skip every other page; the copies match from the start.
   const rules = exclude.map((rule) =>
@@ -176,7 +178,7 @@ function rehypeDoctip(options: RehypeDoctipOptions = {}): (tree: Node, file?: Pa
       // Index not generated yet (e.g. first run before the docs
       // prebuild): annotate nothing; the build must not fail on it.
       console.warn(
-        `doctip: rehype dataFile "${resolved}" not readable; ` +
+        `doc-intelli-hint: rehype dataFile "${resolved}" not readable; ` +
           'prose mentions stay unannotated until the index is generated.',
       );
     }
@@ -227,9 +229,9 @@ function rehypeDoctip(options: RehypeDoctipOptions = {}): (tree: Node, file?: Pa
           return;
         }
         if (id || external) linked.add(child);
-        if (id && !child.properties?.dataDoctipId) {
+        if (id && !child.properties?.dataDocIntelliHintId) {
           child.properties = child.properties ?? {};
-          child.properties.dataDoctipId = id;
+          child.properties.dataDocIntelliHintId = id;
           annotated = true;
         }
       });
@@ -241,7 +243,7 @@ function rehypeDoctip(options: RehypeDoctipOptions = {}): (tree: Node, file?: Pa
         const text = plainText(node).trim().replace(/\(\)$/, '');
         if (text === id || text === id.split('.').pop()) {
           node.properties = node.properties ?? {};
-          node.properties.dataDoctipId = id;
+          node.properties.dataDocIntelliHintId = id;
         }
       }
     });
@@ -255,23 +257,23 @@ function rehypeDoctip(options: RehypeDoctipOptions = {}): (tree: Node, file?: Pa
         inHeading.has(node)
       )
         return;
-      if (linked.has(node) || node.properties?.dataDoctipId) return;
+      if (linked.has(node) || node.properties?.dataDocIntelliHintId) return;
       if (!node.children || node.children.length === 0) return;
       const text = plainText(node).trim();
       if (!text) return;
       const id = resolveProseMention(text, index);
       if (id) {
         node.properties = node.properties ?? {};
-        node.properties.dataDoctipId = id;
+        node.properties.dataDocIntelliHintId = id;
       }
     });
   };
 }
 
-// `export =`: `require('doctip/rehype')` returns the plugin function
+// `export =`: `require('doc-intelli-hint/rehype')` returns the plugin function
 // itself, the shape Docusaurus's MDX config checks for.
-namespace rehypeDoctip {
-  export type Options = RehypeDoctipOptions;
+namespace rehypeDocIntelliHint {
+  export type Options = RehypeDocIntelliHintOptions;
 }
 
-export = rehypeDoctip;
+export = rehypeDocIntelliHint;

@@ -5,7 +5,7 @@
  * tests/e2e/sites holds pages from both generators' builds of a toy
  * package, trimmed of theme scripts and styles, with each build's
  * objects.inv. The run copies each site to a temp dir, runs
- * `doctip build` on it (as a site's CI would), serves it, and drives
+ * `doc-intelli-hint build` on it (as a site's CI would), serves it, and drives
  * the pages: annotation, hover, highlight, Escape, keyboard focus,
  * navigation chrome, nested pages.
  *
@@ -29,9 +29,9 @@ const SITES = [
     name: 'sphinx',
     guide: 'guide.html',
     nested: 'reference/driver.html',
-    out: '_static/doctip',
+    out: '_static/doc-intelli-hint',
   },
-  { name: 'mkdocs', guide: 'guide/', nested: 'reference/driver/', out: 'doctip' },
+  { name: 'mkdocs', guide: 'guide/', nested: 'reference/driver/', out: 'doc-intelli-hint' },
 ];
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json' };
@@ -60,7 +60,7 @@ const browser = await chromium.launch();
 
 for (const site of SITES) {
   console.log(`\n== ${site.name}`);
-  const root = mkdtempSync(path.join(tmpdir(), `doctip-e2e-${site.name}-`));
+  const root = mkdtempSync(path.join(tmpdir(), `doc-intelli-hint-e2e-${site.name}-`));
   cpSync(path.join(here, 'sites', site.name), root, { recursive: true });
   execFileSync(process.execPath, [cli, 'build', root, '--out', path.join(root, site.out)], {
     stdio: 'pipe',
@@ -76,17 +76,17 @@ for (const site of SITES) {
   });
   const annotations = (scope, inCode = null) =>
     page.$$eval(
-      `${scope} [data-doctip-id]`,
+      `${scope} [data-doc-intelli-hint-id]`,
       (els, inCode) =>
         els
           .filter((e) => inCode === null || !!e.closest('pre') === inCode)
-          .map((e) => `${e.textContent.trim()}=>${e.getAttribute('data-doctip-id')}`),
+          .map((e) => `${e.textContent.trim()}=>${e.getAttribute('data-doc-intelli-hint-id')}`),
       inCode,
     );
 
   await page.goto(`${base}/${site.guide}`);
   await page
-    .waitForSelector('[data-doctip-id]', { state: 'attached', timeout: 10000 })
+    .waitForSelector('[data-doc-intelli-hint-id]', { state: 'attached', timeout: 10000 })
     .catch((err) => {
       throw new Error(
         `${site.name}: no annotations (${problems.join(' || ') || 'no console output'})`,
@@ -112,15 +112,17 @@ for (const site of SITES) {
     prose.join(' | '),
   );
   const inChrome = await page.$$eval(
-    'nav [data-doctip-id], aside [data-doctip-id], .md-nav [data-doctip-id], .toc-tree [data-doctip-id]',
+    'nav [data-doc-intelli-hint-id], aside [data-doc-intelli-hint-id], .md-nav [data-doc-intelli-hint-id], .toc-tree [data-doc-intelli-hint-id]',
     (els) => els.length,
   );
   check('navigation chrome stays plain', inChrome === 0, `${inChrome} in chrome`);
 
-  await page.locator('pre [data-doctip-id="toyapi.driver.Accelerator"]').first().hover();
-  await page.waitForSelector('.doctip-tooltip .doctip-sig', { timeout: 5000 }).catch(() => {});
+  await page.locator('pre [data-doc-intelli-hint-id="toyapi.driver.Accelerator"]').first().hover();
+  await page
+    .waitForSelector('.doc-intelli-hint-tooltip .doc-intelli-hint-sig', { timeout: 5000 })
+    .catch(() => {});
   const tip = await page
-    .$eval('.doctip-tooltip', (el) => ({
+    .$eval('.doc-intelli-hint-tooltip', (el) => ({
       text: el.innerText,
       href: el.querySelector('a')?.href,
       role: el.getAttribute('role'),
@@ -141,15 +143,15 @@ for (const site of SITES) {
     tip !== null && tip.role === null,
     tip?.role,
   );
-  const highlighted = await page.$$eval('.doctip-hl', (els) => els.length);
+  const highlighted = await page.$$eval('.doc-intelli-hint-hl', (els) => els.length);
   check('every instance highlighted', highlighted >= 2, `${highlighted}`);
   await page.keyboard.press('Escape');
-  check('Escape dismisses', (await page.$('.doctip-tooltip')) === null);
+  check('Escape dismisses', (await page.$('.doc-intelli-hint-tooltip')) === null);
 
   // A host stylesheet that decorates a token itself (a deprecated API's
   // strikethrough) must survive at rest; entering the block hands the
   // decoration to the cue.
-  const struck = 'pre [data-doctip-id="toyapi.driver.Device.id"]';
+  const struck = 'pre [data-doc-intelli-hint-id="toyapi.driver.Device.id"]';
   await page.mouse.move(0, 0);
   await page.addStyleTag({ content: `${struck} { text-decoration: line-through; }` });
   const atRest = await page.$eval(struck, (el) => getComputedStyle(el).textDecorationLine);
@@ -161,21 +163,23 @@ for (const site of SITES) {
   await page.mouse.move(0, 0);
   await page
     .locator(
-      'main a:has([data-doctip-id]), main a[data-doctip-id], article a:has([data-doctip-id]), article a[data-doctip-id]',
+      'main a:has([data-doc-intelli-hint-id]), main a[data-doc-intelli-hint-id], article a:has([data-doc-intelli-hint-id]), article a[data-doc-intelli-hint-id]',
     )
     .first()
     .focus();
   await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Tab');
-  await page.waitForSelector('.doctip-tooltip', { timeout: 3000 }).catch(() => {});
+  await page.waitForSelector('.doc-intelli-hint-tooltip', { timeout: 3000 }).catch(() => {});
   const described = await page.evaluate(
     () =>
-      document.querySelector('[aria-describedby="doctip-tooltip"]')?.textContent?.trim() ?? null,
+      document
+        .querySelector('[aria-describedby="doc-intelli-hint-tooltip"]')
+        ?.textContent?.trim() ?? null,
   );
   check('keyboard focus opens the tooltip', described !== null, described ?? 'none');
 
   await page.goto(`${base}/${site.nested}`);
-  await page.waitForSelector('[data-doctip-id]', { state: 'attached', timeout: 10000 });
+  await page.waitForSelector('[data-doc-intelli-hint-id]', { state: 'attached', timeout: 10000 });
   const nested = await annotations('body');
   check('nested page finds its data', nested.length > 0, `${nested.length} annotations`);
   check(
@@ -197,21 +201,24 @@ for (const site of SITES) {
 // Pygments line numbers, a content callout, links out, a focusable <pre>.
 {
   console.log('\n== layouts');
-  const root = mkdtempSync(path.join(tmpdir(), 'doctip-e2e-layouts-'));
+  const root = mkdtempSync(path.join(tmpdir(), 'doc-intelli-hint-e2e-layouts-'));
   cpSync(path.join(here, 'sites', 'layouts'), root, { recursive: true });
-  execFileSync(process.execPath, [cli, 'assets', path.join(root, 'doctip')], { stdio: 'pipe' });
+  execFileSync(process.execPath, [cli, 'assets', path.join(root, 'doc-intelli-hint')], {
+    stdio: 'pipe',
+  });
   const server = await serve(root);
   const base = `http://localhost:${server.address().port}`;
   const page = await browser.newPage({ viewport: { width: 1200, height: 900 } });
   const problems = [];
   page.on('pageerror', (e) => problems.push(String(e)));
   await page.goto(`${base}/index.html`);
-  await page.waitForSelector('[data-doctip-id]', { state: 'attached', timeout: 10000 });
+  await page.waitForSelector('[data-doc-intelli-hint-id]', { state: 'attached', timeout: 10000 });
   const ids = (selector) =>
-    page.$$eval(`${selector} [data-doctip-id]`, (els) =>
-      els.map((e) => `${e.textContent.trim()}=>${e.getAttribute('data-doctip-id')}`),
+    page.$$eval(`${selector} [data-doc-intelli-hint-id]`, (els) =>
+      els.map((e) => `${e.textContent.trim()}=>${e.getAttribute('data-doc-intelli-hint-id')}`),
     );
-  const idOf = (selector) => page.$eval(selector, (e) => e.getAttribute('data-doctip-id'));
+  const idOf = (selector) =>
+    page.$eval(selector, (e) => e.getAttribute('data-doc-intelli-hint-id'));
   const ec = await ids('#ec');
   check(
     'Expressive Code lines parse as separate lines',
@@ -237,20 +244,28 @@ for (const site of SITES) {
 
   await page.focus('pre[tabindex]');
   await page.waitForTimeout(300);
-  check('focusing a code block opens no tooltip', (await page.$('.doctip-tooltip')) === null);
+  check(
+    'focusing a code block opens no tooltip',
+    (await page.$('.doc-intelli-hint-tooltip')) === null,
+  );
 
   await page.focus('#out');
   await page.keyboard.press('Tab');
-  await page.waitForSelector('.doctip-tooltip', { timeout: 3000 }).catch(() => {});
-  check('keyboard focus opens the tooltip', (await page.$('.doctip-tooltip')) !== null);
+  await page.waitForSelector('.doc-intelli-hint-tooltip', { timeout: 3000 }).catch(() => {});
+  check('keyboard focus opens the tooltip', (await page.$('.doc-intelli-hint-tooltip')) !== null);
   await page.keyboard.press('Tab');
-  const inTip = await page.evaluate(() => !!document.activeElement?.closest('.doctip-tooltip'));
+  const inTip = await page.evaluate(
+    () => !!document.activeElement?.closest('.doc-intelli-hint-tooltip'),
+  );
   check('Tab moves into the tooltip link', inTip);
   await page.keyboard.press('Tab');
   await page.waitForTimeout(100);
   const after = await page.evaluate(() => document.activeElement?.id);
   check('Tab from the tooltip continues after the mention', after === 'after', after);
-  check('the tooltip closes when focus moves on', (await page.$('.doctip-tooltip')) === null);
+  check(
+    'the tooltip closes when focus moves on',
+    (await page.$('.doc-intelli-hint-tooltip')) === null,
+  );
   check('no page errors', problems.length === 0, problems.join(' || '));
   await page.close();
 
@@ -263,17 +278,20 @@ for (const site of SITES) {
     if (route) await p.route('**/info.json*', route);
     if (initScript) await p.addInitScript(initScript);
     await p.goto(`${base}/index.html`);
-    await p.waitForSelector('#here code[data-doctip-id]', { state: 'attached', timeout: 10000 });
+    await p.waitForSelector('#here code[data-doc-intelli-hint-id]', {
+      state: 'attached',
+      timeout: 10000,
+    });
     return p;
   };
-  const tipOf = (p) => p.$('.doctip-tooltip');
+  const tipOf = (p) => p.$('.doc-intelli-hint-tooltip');
   const activeId = (p) =>
     p.evaluate(() => document.activeElement?.id || document.activeElement?.tagName);
   /** Keyboard-focus the `#here` mention, which opens its tooltip. */
   const focusHere = async (p) => {
     await p.focus('#out');
     await p.keyboard.press('Tab');
-    await p.waitForSelector('.doctip-tooltip .doctip-link', { timeout: 3000 });
+    await p.waitForSelector('.doc-intelli-hint-tooltip .doc-intelli-hint-link', { timeout: 3000 });
   };
   const hoverAndSettle = async (p, selector) => {
     await p.mouse.move(0, 0);
@@ -288,11 +306,11 @@ for (const site of SITES) {
     const aria = await p.evaluate(() => ({
       link: document.querySelector('#here')?.getAttribute('aria-describedby'),
       code: document.querySelector('#here code')?.getAttribute('aria-describedby'),
-      role: document.querySelector('.doctip-tooltip')?.getAttribute('role'),
+      role: document.querySelector('.doc-intelli-hint-tooltip')?.getAttribute('role'),
     }));
     check(
       'the focused link carries aria-describedby',
-      aria.link === 'doctip-tooltip' && aria.code == null,
+      aria.link === 'doc-intelli-hint-tooltip' && aria.code == null,
       JSON.stringify(aria),
     );
     check('the card holding a link has no role=tooltip', aria.role == null, aria.role);
@@ -370,7 +388,7 @@ for (const site of SITES) {
       }),
     );
     await hoverAndSettle(p, '#here code');
-    const text = await p.$eval('.doctip-tooltip', (el) => el.innerText).catch(() => null);
+    const text = await p.$eval('.doc-intelli-hint-tooltip', (el) => el.innerText).catch(() => null);
     check(
       'an entry with non-string fields renders only its name',
       text?.trim() === 'toy.graph.Graph',
@@ -380,12 +398,12 @@ for (const site of SITES) {
     await p.evaluate(() => {
       const code = document.createElement('code');
       code.id = 'ctor';
-      code.setAttribute('data-doctip-id', 'constructor');
+      code.setAttribute('data-doc-intelli-hint-id', 'constructor');
       code.textContent = 'constructor';
       document.querySelector('#end').append(code);
     });
     await hoverAndSettle(p, '#ctor');
-    const ctor = await p.$eval('.doctip-tooltip', (el) => el.innerText).catch(() => null);
+    const ctor = await p.$eval('.doc-intelli-hint-tooltip', (el) => el.innerText).catch(() => null);
     check('an inherited key renders as a missing entry', ctor?.trim() === 'constructor', ctor);
     check('no page errors', p.problems.length === 0, p.problems.join(' || '));
     await p.close();
@@ -398,7 +416,12 @@ for (const site of SITES) {
       requests++;
       return r.fulfill({ status: 404 });
     });
-    for (const selector of ['#here code', '#callout', '#ec [data-doctip-id]', '#here code']) {
+    for (const selector of [
+      '#here code',
+      '#callout',
+      '#ec [data-doc-intelli-hint-id]',
+      '#here code',
+    ]) {
       await hoverAndSettle(p, selector);
     }
     check('a 404 is not refetched on every hover', requests === 1, `${requests} requests`);
@@ -473,7 +496,7 @@ for (const site of SITES) {
       document.querySelector('main').append(para);
     });
     await p.waitForTimeout(200);
-    const inTip = await p.$$eval('.doctip-tooltip [data-doctip-id]', (els) =>
+    const inTip = await p.$$eval('.doc-intelli-hint-tooltip [data-doc-intelli-hint-id]', (els) =>
       els.map((el) => {
         const s = getComputedStyle(el);
         return `${s.textDecorationLine} ${s.backgroundColor}`;

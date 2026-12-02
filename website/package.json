@@ -1,5 +1,5 @@
 {
-  "name": "doctip-website",
+  "name": "doc-intelli-hint-website",
   "private": true,
   "type": "module",
   "scripts": {
@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "blume": "^2.2.2",
-    "doctip": "file:.."
+    "doc-intelli-hint": "file:.."
   },
   "devDependencies": {
     "playwright": "^1.64.0"

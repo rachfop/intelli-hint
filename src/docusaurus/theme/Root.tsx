@@ -5,16 +5,16 @@
  * provider for Root; theme-classic ships no Root of its own).
  *
  * Sites where another plugin registered after this one also ships a Root
- * mount `doctip/docusaurus/runtime` themselves; see the README.
+ * mount `doc-intelli-hint/docusaurus/runtime` themselves; see the README.
  */
 import { type ReactNode } from 'react';
 import OriginalRoot from '@theme-init/Root';
-import DoctipRuntime from '../runtime';
+import DocIntelliHintRuntime from '../runtime';
 
 export default function Root({ children }: { children: ReactNode }): ReactNode {
   return (
-    <DoctipRuntime>
+    <DocIntelliHintRuntime>
       <OriginalRoot>{children}</OriginalRoot>
-    </DoctipRuntime>
+    </DocIntelliHintRuntime>
   );
 }

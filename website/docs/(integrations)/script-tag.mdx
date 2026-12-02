@@ -1,16 +1,16 @@
 ---
 title: Set up any static site generator
-description: Load doctip with a script tag on Hugo, Jekyll, plain HTML, or any other static site generator.
+description: Load doc-intelli-hint with a script tag on Hugo, Jekyll, plain HTML, or any other static site generator.
 sidebar:
   label: Any static site generator
 ---
 
 :::tip
-To have an LLM add doctip for you, paste the [Get started](/get-started)
+To have an LLM add doc-intelli-hint for you, paste the [Get started](/get-started)
 prompt into it. This page covers the manual steps.
 :::
 
-Any static site can load doctip with one script tag. The script fetches
+Any static site can load doc-intelli-hint with one script tag. The script fetches
 the data files, marks Python code blocks and prose mentions in the page, and
 runs the tooltip. It reads the rendered HTML, so it works with Pygments,
 Prism, Shiki, and highlight.js output alike, and it re-annotates when
@@ -22,10 +22,10 @@ Generate the [names JSON and info JSON](/index-files), and copy the script
 next to them:
 
 ```bash
-npx doctip assets static/doctip
+npx doc-intelli-hint assets static/doc-intelli-hint
 ```
 
-The command writes `static/doctip/doctip.js`. Put `names.json` and
+The command writes `static/doc-intelli-hint/doc-intelli-hint.js`. Put `names.json` and
 `info.json` in the same directory.
 
 ## Load the script
@@ -33,7 +33,7 @@ The command writes `static/doctip/doctip.js`. Put `names.json` and
 Add the tag to your page template:
 
 ```html
-<script defer src="/doctip/doctip.js"></script>
+<script defer src="/doc-intelli-hint/doc-intelli-hint.js"></script>
 ```
 
 The script finds `names.json` and `info.json` next to itself. To load data
@@ -43,7 +43,7 @@ from elsewhere, or to change what gets annotated, set
 ```html
 <script
   defer
-  src="/doctip/doctip.js"
+  src="/doc-intelli-hint/doc-intelli-hint.js"
   data-names-url="/api/names.json"
   data-default-language="python"
 ></script>
@@ -72,20 +72,20 @@ match any other theme:
 
 ```css
 body {
-  --doctip-bg: #fff;
-  --doctip-fg: #1f2328;
-  --doctip-border: #d0d7de;
-  --doctip-accent: #0969da;
-  --doctip-link: #0969da;
-  --doctip-highlight: #fff8c5;
-  --doctip-code-bg: #f6f8fa;
-  --doctip-underline: #0969da;
-  --doctip-wash: color-mix(in srgb, #0969da 14%, transparent);
+  --doc-intelli-hint-bg: #fff;
+  --doc-intelli-hint-fg: #1f2328;
+  --doc-intelli-hint-border: #d0d7de;
+  --doc-intelli-hint-accent: #0969da;
+  --doc-intelli-hint-link: #0969da;
+  --doc-intelli-hint-highlight: #fff8c5;
+  --doc-intelli-hint-code-bg: #f6f8fa;
+  --doc-intelli-hint-underline: #0969da;
+  --doc-intelli-hint-wash: color-mix(in srgb, #0969da 14%, transparent);
 }
 ```
 
-`--doctip-underline` colors the dotted underline on a mention and
-`--doctip-wash` fills the faint wash behind it. Both inherit the
+`--doc-intelli-hint-underline` colors the dotted underline on a mention and
+`--doc-intelli-hint-wash` fills the faint wash behind it. Both inherit the
 theme's link color, the palette readers already read as interactive; a
 muted grey reads as decoration. Keep a wash on the cue when you restyle
 it, because the wash is what separates a mention from a plain link.

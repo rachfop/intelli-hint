@@ -1,18 +1,18 @@
 /**
  * Astro integration for IDE-style API hover on Astro sites, Blume
- * included: `doctip()` from `doctip/astro`.
+ * included: `docIntelliHint()` from `doc-intelli-hint/astro`.
  *
  * Unlike the Docusaurus theme, which annotates at build time off the
  * prism token stream, this integration annotates in the browser: one
  * script injected on every page fetches the names JSON, stamps
- * `data-doctip-id` onto prose mentions and Python code blocks in the DOM,
+ * `data-doc-intelli-hint-id` onto prose mentions and Python code blocks in the DOM,
  * and wires the tooltip runtime. Browser-side annotation is what makes
  * the integration independent of the site's Markdown processor (Blume's
  * Sätteri renders code with Shiki before any rehype plugin could see it)
  * and lets it work identically in dev and production.
  *
  * The options reach the browser through a Vite virtual module
- * (`virtual:doctip/config`) so no global state or generated file is
+ * (`virtual:doc-intelli-hint/config`) so no global state or generated file is
  * needed; the entry (`./astro-client`) is injected with Astro's
  * injectScript, and the integration's Vite plugin redirects that import
  * to the client's TypeScript source so dev and build resolve it the
@@ -25,7 +25,7 @@
  * directly.
  */
 import path from 'path';
-import type { DoctipClientConfig } from '../browser/init';
+import type { DocIntelliHintClientConfig } from '../browser/init';
 import {
   checkCommonOptions,
   checkStringList,
@@ -45,13 +45,13 @@ interface ConfigSetupParams {
   updateConfig: UpdateConfig;
 }
 
-const VIRTUAL_ID = 'virtual:doctip/config';
+const VIRTUAL_ID = 'virtual:doc-intelli-hint/config';
 const RESOLVED_VIRTUAL_ID = `\0${VIRTUAL_ID}`;
-const CLIENT_ID = 'doctip/astro-client';
+const CLIENT_ID = 'doc-intelli-hint/astro-client';
 
-function configVitePlugin(config: DoctipClientConfig) {
+function configVitePlugin(config: DocIntelliHintClientConfig) {
   return {
-    name: 'doctip-config',
+    name: 'doc-intelli-hint-config',
     // pre: Vite's own resolver would claim the bare client specifier via
     // the package exports before this plugin could redirect it to source.
     enforce: 'pre' as const,
@@ -74,7 +74,7 @@ function configVitePlugin(config: DoctipClientConfig) {
 
 /**
  * The Astro integration, for Blume and plain Astro sites. Injects one
- * script on every page that fetches the names JSON, stamps `data-doctip-id`
+ * script on every page that fetches the names JSON, stamps `data-doc-intelli-hint-id`
  * onto prose mentions and Python code blocks in the DOM, and wires the
  * tooltip. Annotation runs in the browser, so it works with any Markdown
  * processor and behaves the same in dev and production.
@@ -83,18 +83,20 @@ function configVitePlugin(config: DoctipClientConfig) {
  * @returns The Astro integration to add to `integrations`.
  * @example
  * ```ts
- * import doctip from 'doctip/astro';
+ * import docIntelliHint from 'doc-intelli-hint/astro';
  * import { defineConfig } from 'astro/config';
  *
- * // Serves public/doctip/names.json and info.json; no options needed.
+ * // Serves public/doc-intelli-hint/names.json and info.json; no options needed.
  * export default defineConfig({
- *   integrations: [doctip()],
+ *   integrations: [docIntelliHint()],
  * });
  * ```
  */
-function doctip(options?: doctip.DoctipAstroOptions): doctip.DoctipIntegration {
+function docIntelliHint(
+  options?: docIntelliHint.DocIntelliHintAstroOptions,
+): docIntelliHint.DocIntelliHintIntegration {
   if (options !== undefined && (typeof options !== 'object' || options === null)) {
-    throw new Error('doctip: options must be an object');
+    throw new Error('doc-intelli-hint: options must be an object');
   }
   const raw = options ?? {};
   checkCommonOptions(raw as Record<string, unknown>, [
@@ -106,7 +108,7 @@ function doctip(options?: doctip.DoctipAstroOptions): doctip.DoctipIntegration {
   ]);
   checkStringList('exclude', (raw as Record<string, unknown>).exclude);
   return {
-    name: 'doctip',
+    name: 'doc-intelli-hint',
     hooks: {
       'astro:config:setup': ({
         config: astroConfig,
@@ -116,7 +118,7 @@ function doctip(options?: doctip.DoctipAstroOptions): doctip.DoctipIntegration {
         // Root-relative URLs get the site's base path, so the defaults
         // work on a site served under a subpath.
         const base = astroConfig?.base;
-        const config: DoctipClientConfig = {
+        const config: DocIntelliHintClientConfig = {
           namesUrl: withBase(raw.namesUrl ?? DEFAULT_NAMES_URL, base),
           infoUrl: withBase(raw.infoUrl ?? DEFAULT_INFO_URL, base),
           preferPrefixes: raw.preferPrefixes ?? [],
@@ -129,30 +131,30 @@ function doctip(options?: doctip.DoctipAstroOptions): doctip.DoctipIntegration {
             // Dev: the client entry is transformed from source, so it must
             // stay out of the dep optimizer (which would prebundle the
             // CJS build and fail on the virtual-module import).
-            optimizeDeps: { exclude: ['doctip'] },
+            optimizeDeps: { exclude: ['doc-intelli-hint'] },
           },
         });
-        injectScript('page', "import 'doctip/astro-client';");
+        injectScript('page', "import 'doc-intelli-hint/astro-client';");
       },
     },
   };
 }
 
-namespace doctip {
-  /** Options for the Astro integration, passed to `doctip()`. */
-  export type DoctipAstroOptions = {
+namespace docIntelliHint {
+  /** Options for the Astro integration, passed to `docIntelliHint()`. */
+  export type DocIntelliHintAstroOptions = {
     /**
      * URL the browser fetches the names JSON from. A root-relative URL
      * gets the site's `base` prefixed. Shape:
      * `{ids: string[], bases?: Record<string, string[]>, version?: string}`.
-     * @default '/doctip/names.json'
+     * @default '/doc-intelli-hint/names.json'
      */
     namesUrl?: string;
     /**
      * URL the runtime fetches the info JSON from, with `?v=<version>`
      * appended from the names JSON. A root-relative URL gets the site's
      * `base` prefixed.
-     * @default '/doctip/info.json'
+     * @default '/doc-intelli-hint/info.json'
      */
     infoUrl?: string;
     /**
@@ -175,12 +177,12 @@ namespace doctip {
     exclude?: string[];
   };
 
-  export type DoctipClientConfig = import('../browser/init').DoctipClientConfig;
+  export type DocIntelliHintClientConfig = import('../browser/init').DocIntelliHintClientConfig;
 
-  export type DoctipIntegration = {
+  export type DocIntelliHintIntegration = {
     name: string;
     hooks: { 'astro:config:setup': (params: ConfigSetupParams) => void };
   };
 }
 
-export = doctip;
+export = docIntelliHint;

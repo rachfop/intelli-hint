@@ -386,7 +386,7 @@ const rehype = require('../lib/rehype');
 function tempDataFile(payload) {
   const file = path.join(
     os.tmpdir(),
-    `doctip-test-${Date.now()}-${Math.random().toString(36).slice(2)}.json`,
+    `doc-intelli-hint-test-${Date.now()}-${Math.random().toString(36).slice(2)}.json`,
   );
   fs.writeFileSync(file, JSON.stringify(payload));
   return file;
@@ -403,8 +403,8 @@ function text(value) {
 function collectApiIds(tree) {
   const found = [];
   const walk = (node) => {
-    if (node.properties && node.properties.dataDoctipId) {
-      found.push(`${plainText(node)}=>${node.properties.dataDoctipId}`);
+    if (node.properties && node.properties.dataDocIntelliHintId) {
+      found.push(`${plainText(node)}=>${node.properties.dataDocIntelliHintId}`);
     }
     (node.children || []).forEach(walk);
   };
@@ -605,9 +605,9 @@ check('options warn on an unknown name and accept Docusaurus id', () => {
 check('rehype resolves a relative dataFile against the site directory', () => {
   const siteDir = tempSite();
   fs.writeFileSync(path.join(siteDir, 'docusaurus.config.js'), 'module.exports = {};');
-  fs.mkdirSync(path.join(siteDir, 'static', 'doctip'), { recursive: true });
+  fs.mkdirSync(path.join(siteDir, 'static', 'doc-intelli-hint'), { recursive: true });
   fs.writeFileSync(
-    path.join(siteDir, 'static', 'doctip', 'names.json'),
+    path.join(siteDir, 'static', 'doc-intelli-hint', 'names.json'),
     JSON.stringify({ ids: IDS }),
   );
   fs.mkdirSync(path.join(siteDir, 'docs'));
@@ -623,13 +623,13 @@ check('rehype resolves a relative dataFile against the site directory', () => {
 const docusaurus = require('../lib/docusaurus');
 
 function tempSite() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'doctip-site-'));
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'doc-intelli-hint-site-'));
 }
 
 check('validateOptions fills every default', () => {
   assert.deepStrictEqual(docusaurus.validateOptions({ options: undefined }), {
-    dataFile: 'static/doctip/names.json',
-    infoUrl: '/doctip/info.json',
+    dataFile: 'static/doc-intelli-hint/names.json',
+    infoUrl: '/doc-intelli-hint/info.json',
     preferPrefixes: [],
     languages: ['python'],
     exclude: [],
@@ -643,9 +643,9 @@ check('validateOptions rejects malformed options', () => {
 
 check('plugin packs the index and prefixes baseUrl onto infoUrl', () => {
   const siteDir = tempSite();
-  fs.mkdirSync(path.join(siteDir, 'static', 'doctip'), { recursive: true });
+  fs.mkdirSync(path.join(siteDir, 'static', 'doc-intelli-hint'), { recursive: true });
   fs.writeFileSync(
-    path.join(siteDir, 'static', 'doctip', 'names.json'),
+    path.join(siteDir, 'static', 'doc-intelli-hint', 'names.json'),
     JSON.stringify({ version: '7', ids: IDS, bases: BASES }),
   );
   const options = docusaurus.validateOptions({ options: {} });
@@ -655,18 +655,18 @@ check('plugin packs the index and prefixes baseUrl onto infoUrl', () => {
     path.join(__dirname, '..', 'lib', 'docusaurus', 'theme'),
   );
   const { alias } = instance.configureWebpack().resolve;
-  const packed = JSON.parse(fs.readFileSync(alias['doctip/data$'], 'utf8'));
+  const packed = JSON.parse(fs.readFileSync(alias['doc-intelli-hint/data$'], 'utf8'));
   assert.deepStrictEqual(unpackNames(packed).ids.sort(), [...IDS].sort());
   assert.strictEqual(packed.version, '7');
-  const config = JSON.parse(fs.readFileSync(alias['doctip/config$'], 'utf8'));
-  assert.strictEqual(config.infoUrl, '/docs/doctip/info.json');
+  const config = JSON.parse(fs.readFileSync(alias['doc-intelli-hint/config$'], 'utf8'));
+  assert.strictEqual(config.infoUrl, '/docs/doc-intelli-hint/info.json');
 });
 
 check('plugin with a missing index packs an empty one', () => {
   const siteDir = tempSite();
   const instance = docusaurus.default({ siteDir, baseUrl: '/' }, { dataFile: 'nope.json' });
   const packed = JSON.parse(
-    fs.readFileSync(instance.configureWebpack().resolve.alias['doctip/data$'], 'utf8'),
+    fs.readFileSync(instance.configureWebpack().resolve.alias['doc-intelli-hint/data$'], 'utf8'),
   );
   assert.deepStrictEqual(packed.tree, {});
 });
@@ -674,27 +674,27 @@ check('plugin with a missing index packs an empty one', () => {
 // --- astro integration ------------------------------------------------------
 
 check('astro passes base-prefixed URLs and exclude to the browser config', () => {
-  const doctip = require('../lib/astro');
+  const docIntelliHint = require('../lib/astro');
   let plugin;
   const scripts = [];
-  doctip({ exclude: ['/api/rust/'] }).hooks['astro:config:setup']({
+  docIntelliHint({ exclude: ['/api/rust/'] }).hooks['astro:config:setup']({
     config: { base: '/docs/' },
     injectScript: (stage, content) => scripts.push(`${stage}: ${content}`),
     updateConfig: ({ vite }) => {
       plugin = vite.plugins[0];
     },
   });
-  const source = plugin.load(plugin.resolveId('virtual:doctip/config'));
+  const source = plugin.load(plugin.resolveId('virtual:doc-intelli-hint/config'));
   const config = JSON.parse(source.replace(/^export default /, ''));
   assert.deepStrictEqual(config, {
-    namesUrl: '/docs/doctip/names.json',
-    infoUrl: '/docs/doctip/info.json',
+    namesUrl: '/docs/doc-intelli-hint/names.json',
+    infoUrl: '/docs/doc-intelli-hint/info.json',
     preferPrefixes: [],
     languages: ['python'],
     exclude: ['/docs/api/rust/'],
   });
-  assert.deepStrictEqual(scripts, ["page: import 'doctip/astro-client';"]);
-  assert.throws(() => doctip({ exclude: '/api/' }), /exclude/);
+  assert.deepStrictEqual(scripts, ["page: import 'doc-intelli-hint/astro-client';"]);
+  assert.throws(() => docIntelliHint({ exclude: '/api/' }), /exclude/);
 });
 
 // --- shared helpers ---------------------------------------------------------
@@ -712,11 +712,20 @@ check('packed names round-trip', () => {
 });
 
 check('withBase resolves root-relative URLs under the base path', () => {
-  assert.strictEqual(withBase('/doctip/info.json', '/docs/'), '/docs/doctip/info.json');
+  assert.strictEqual(
+    withBase('/doc-intelli-hint/info.json', '/docs/'),
+    '/docs/doc-intelli-hint/info.json',
+  );
   // A path that merely starts like the base is still inside the site.
-  assert.strictEqual(withBase('/doctip/names.json', '/doctip'), '/doctip/doctip/names.json');
-  assert.strictEqual(withBase('/doctip/info.json', '/'), '/doctip/info.json');
-  assert.strictEqual(withBase('doctip/info.json', '/docs/'), 'doctip/info.json');
+  assert.strictEqual(
+    withBase('/doc-intelli-hint/names.json', '/doc-intelli-hint'),
+    '/doc-intelli-hint/doc-intelli-hint/names.json',
+  );
+  assert.strictEqual(withBase('/doc-intelli-hint/info.json', '/'), '/doc-intelli-hint/info.json');
+  assert.strictEqual(
+    withBase('doc-intelli-hint/info.json', '/docs/'),
+    'doc-intelli-hint/info.json',
+  );
   assert.strictEqual(
     withBase('https://cdn.example/x.json', '/docs/'),
     'https://cdn.example/x.json',
@@ -843,7 +852,7 @@ check('extracts mkdocstrings signature, summary, and bases', () => {
   });
 });
 
-check('doctip build writes data and script beside each other', () => {
+check('doc-intelli-hint build writes data and script beside each other', () => {
   const site = tempSite();
   fs.mkdirSync(path.join(site, '_static'));
   fs.writeFileSync(path.join(site, 'objects.inv'), inventory(INVENTORY_LINES));
@@ -855,7 +864,7 @@ check('doctip build writes data and script beside each other', () => {
       stdio: 'pipe',
     },
   );
-  const out = path.join(site, '_static', 'doctip');
+  const out = path.join(site, '_static', 'doc-intelli-hint');
   const names = JSON.parse(fs.readFileSync(path.join(out, 'names.json'), 'utf8'));
   const info = JSON.parse(fs.readFileSync(path.join(out, 'info.json'), 'utf8'));
   assert.strictEqual(names.ids.length, 4);
@@ -867,18 +876,18 @@ check('doctip build writes data and script beside each other', () => {
     '../../driver.html#toy.driver.Accelerator',
   );
   assert.strictEqual(info['toy.driver.Accelerator'].kind, 'class');
-  assert.ok(fs.existsSync(path.join(out, 'doctip.js')));
+  assert.ok(fs.existsSync(path.join(out, 'doc-intelli-hint.js')));
 });
 
-check('doctip build links from where --out is served', () => {
+check('doc-intelli-hint build links from where --out is served', () => {
   const site = tempSite();
   fs.writeFileSync(path.join(site, 'objects.inv'), inventory(INVENTORY_LINES));
-  const docsOut = path.join(tempSite(), 'docs', 'doctip');
+  const docsOut = path.join(tempSite(), 'docs', 'doc-intelli-hint');
   execFileSync(process.execPath, [CLI, 'build', site, '--out', docsOut, '--no-assets'], {
     stdio: 'pipe',
   });
   const info = JSON.parse(fs.readFileSync(path.join(docsOut, 'info.json'), 'utf8'));
-  // Served at <root>/doctip/, one level below the root.
+  // Served at <root>/doc-intelli-hint/, one level below the root.
   assert.strictEqual(info['toy.driver.Device'].url, '../driver.html#toy.driver.Device');
   execFileSync(
     process.execPath,
@@ -889,14 +898,15 @@ check('doctip build links from where --out is served', () => {
   assert.strictEqual(info2['toy.driver.Device'].url, '../../driver.html#toy.driver.Device');
 });
 
-check('doctip build version changes when a docstring does', () => {
+check('doc-intelli-hint build version changes when a docstring does', () => {
   const site = tempSite();
   fs.mkdirSync(path.join(site, '_static'));
   fs.writeFileSync(path.join(site, 'objects.inv'), inventory(INVENTORY_LINES));
   const version = () => {
     execFileSync(process.execPath, [CLI, 'build', site, '--no-assets'], { stdio: 'pipe' });
-    return JSON.parse(fs.readFileSync(path.join(site, '_static', 'doctip', 'names.json'), 'utf8'))
-      .version;
+    return JSON.parse(
+      fs.readFileSync(path.join(site, '_static', 'doc-intelli-hint', 'names.json'), 'utf8'),
+    ).version;
   };
   fs.writeFileSync(path.join(site, 'driver.html'), SPHINX_PAGE);
   const before = version();
@@ -904,13 +914,13 @@ check('doctip build version changes when a docstring does', () => {
   assert.notStrictEqual(version(), before);
 });
 
-check('doctip build survives malformed escapes in links', () => {
+check('doc-intelli-hint build survives malformed escapes in links', () => {
   const out = new Map();
   extractPage(SPHINX_PAGE.replace('href="#toy.driver.Device"', 'href="#bad%zz"'), TOY_IDS, out);
   assert.deepStrictEqual(out.get('toy.driver.Accelerator').bases, []);
 });
 
-check('doctip build fails clearly without an inventory', () => {
+check('doc-intelli-hint build fails clearly without an inventory', () => {
   const site = tempSite();
   assert.throws(
     () =>
@@ -933,15 +943,15 @@ function runCli(args) {
   return { status, stdout, stderr };
 }
 
-/** Assert a CLI run exits 1 with a `doctip:` message and no stack trace. */
+/** Assert a CLI run exits 1 with a `doc-intelli-hint:` message and no stack trace. */
 function assertCliError(run, pattern) {
   assert.strictEqual(run.status, 1, run.stderr);
-  assert.match(run.stderr, /^doctip: /);
+  assert.match(run.stderr, /^doc-intelli-hint: /);
   assert.match(run.stderr, pattern);
   assert.doesNotMatch(run.stderr, /\n\s+at /);
 }
 
-check('doctip build fails clearly on a corrupt or foreign inventory', () => {
+check('doc-intelli-hint build fails clearly on a corrupt or foreign inventory', () => {
   const site = tempSite();
   fs.writeFileSync(path.join(site, 'objects.inv'), 'not an inventory\n');
   assertCliError(runCli(['build', site]), /not a Sphinx inventory: the four header lines/);
@@ -955,14 +965,14 @@ check('doctip build fails clearly on a corrupt or foreign inventory', () => {
   assertCliError(runCli(['build', site, '--inventory', site]), /is not a file/);
 });
 
-check('doctip build fails clearly when <site-dir> is not a directory', () => {
+check('doc-intelli-hint build fails clearly when <site-dir> is not a directory', () => {
   const site = tempSite();
   fs.writeFileSync(path.join(site, 'objects.inv'), inventory(INVENTORY_LINES));
   assertCliError(runCli(['build', path.join(site, 'objects.inv')]), /is not a directory/);
   assertCliError(runCli(['build', path.join(site, 'missing')]), /no site directory at/);
 });
 
-check('doctip build rejects an option with no value', () => {
+check('doc-intelli-hint build rejects an option with no value', () => {
   const site = tempSite();
   fs.writeFileSync(path.join(site, 'objects.inv'), inventory(INVENTORY_LINES));
   for (const option of ['--out', '--served-at', '--inventory']) {
@@ -972,10 +982,10 @@ check('doctip build rejects an option with no value', () => {
       new RegExp(`${option} needs a value, got the option --no-assets`),
     );
   }
-  assert.ok(!fs.existsSync(path.join(site, 'doctip')));
+  assert.ok(!fs.existsSync(path.join(site, 'doc-intelli-hint')));
 });
 
-check('doctip prints help and version on any command', () => {
+check('doc-intelli-hint prints help and version on any command', () => {
   const { version } = require('../package.json');
   for (const args of [
     ['-h'],
@@ -986,7 +996,7 @@ check('doctip prints help and version on any command', () => {
   ]) {
     const run = runCli(args);
     assert.strictEqual(run.status, 0, `${args.join(' ')}: ${run.stderr}`);
-    assert.match(run.stdout, /^Usage:\n {2}doctip build <site-dir>/);
+    assert.match(run.stdout, /^Usage:\n {2}doc-intelli-hint build <site-dir>/);
   }
   for (const args of [['-v'], ['--version'], ['build', '--version'], ['assets', '-v']]) {
     const run = runCli(args);
@@ -995,10 +1005,10 @@ check('doctip prints help and version on any command', () => {
   }
 });
 
-check('doctip build resolves .. in --served-at and rejects paths above the root', () => {
+check('doc-intelli-hint build resolves .. in --served-at and rejects paths above the root', () => {
   const site = tempSite();
   fs.writeFileSync(path.join(site, 'objects.inv'), inventory(INVENTORY_LINES));
-  const out = path.join(tempSite(), 'doctip');
+  const out = path.join(tempSite(), 'doc-intelli-hint');
   const url = (servedAt) => {
     execFileSync(
       process.execPath,

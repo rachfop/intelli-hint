@@ -11,7 +11,7 @@
  *
  * Usage:
  *   node scripts/capture-hover.mjs \
- *     --url http://localhost:4173/doctip/ \
+ *     --url http://localhost:4173/doc-intelli-hint/ \
  *     --symbol json.dumps \
  *     --light ../media/hover-light.png,public/hover-light.png \
  *     --dark  ../media/hover-dark.png,public/hover-dark.png
@@ -28,7 +28,7 @@ function arg(name, fallback) {
   return i !== -1 ? process.argv[i + 1] : fallback;
 }
 
-const url = arg('url', 'http://localhost:4173/doctip/');
+const url = arg('url', 'http://localhost:4173/doc-intelli-hint/');
 const symbol = arg('symbol', 'json.dumps');
 const lightOuts = (arg('light', '../media/hover-light.png,public/hover-light.png') || '')
   .split(',')
@@ -48,8 +48,8 @@ async function capture(page, theme) {
   await page.goto(url, { waitUntil: 'load' });
 
   // The runtime must have fetched the names JSON, resolved the prose
-  // mention, and stamped data-doctip-id before anything can hover.
-  const target = `[data-doctip-id="${symbol}"]`;
+  // mention, and stamped data-doc-intelli-hint-id before anything can hover.
+  const target = `[data-doc-intelli-hint-id="${symbol}"]`;
   await page.waitForSelector(target, { state: 'attached', timeout: 15000 });
   const applied = await page.evaluate(() => document.documentElement.dataset.theme);
   if (applied !== theme) {
@@ -60,10 +60,13 @@ async function capture(page, theme) {
   await page.hover(target);
   // Settle delay runs inside the runtime; the tooltip then needs the
   // info JSON. Wait for the signature block (the richest state).
-  await page.waitForSelector('.doctip-tooltip .doctip-sig', { timeout: 15000 });
+  await page.waitForSelector('.doc-intelli-hint-tooltip .doc-intelli-hint-sig', { timeout: 15000 });
   // The highlight on every instance of the symbol settles with the show.
   await page.waitForFunction(
-    (sym) => document.querySelector(`[data-doctip-id="${sym}"]`)?.classList.contains('doctip-hl'),
+    (sym) =>
+      document
+        .querySelector(`[data-doc-intelli-hint-id="${sym}"]`)
+        ?.classList.contains('doc-intelli-hint-hl'),
     symbol,
     { timeout: 15000 },
   );
@@ -79,7 +82,7 @@ async function capture(page, theme) {
       const r = frame.getBoundingClientRect();
       return { x: r.x, y: r.y, width: r.width, height: r.height };
     });
-  const tooltipBox = await page.locator('.doctip-tooltip').boundingBox();
+  const tooltipBox = await page.locator('.doc-intelli-hint-tooltip').boundingBox();
   if (!anchorBox || !tooltipBox) throw new Error('missing anchor or tooltip box');
   const clip = {
     x: Math.max(0, Math.min(anchorBox.x, tooltipBox.x) - PAD_PX),

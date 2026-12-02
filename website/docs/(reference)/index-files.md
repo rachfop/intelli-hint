@@ -1,14 +1,14 @@
 ---
 title: Index files
-description: The names JSON and info JSON schemas every doctip setup reads.
+description: The names JSON and info JSON schemas every doc-intelli-hint setup reads.
 ---
 
-Every doctip setup reads the names JSON, which lists the
+Every doc-intelli-hint setup reads the names JSON, which lists the
 symbols to annotate, and the info JSON, which holds what the tooltip shows.
-On [Sphinx](/sphinx) and [MkDocs](/mkdocs), `doctip build` writes both
+On [Sphinx](/sphinx) and [MkDocs](/mkdocs), `doc-intelli-hint build` writes both
 from the built site. On other sites, generate them from your API's source in
-a prebuild step. The default location is `doctip/` at the site root:
-`static/doctip/` on Docusaurus, `public/doctip/` on Astro.
+a prebuild step. The default location is `doc-intelli-hint/` at the site root:
+`static/doc-intelli-hint/` on Docusaurus, `public/doc-intelli-hint/` on Astro.
 
 The names JSON lists every annotatable symbol:
 

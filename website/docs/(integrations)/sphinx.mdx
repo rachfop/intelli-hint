@@ -1,18 +1,18 @@
 ---
 title: Set up Sphinx
-description: Add doctip hovers to a Sphinx site with autodoc.
+description: Add doc-intelli-hint hovers to a Sphinx site with autodoc.
 sidebar:
   label: Sphinx
 ---
 
 :::tip
-To have an LLM add doctip for you, paste the [Get started](/get-started)
+To have an LLM add doc-intelli-hint for you, paste the [Get started](/get-started)
 prompt into it. This page covers the manual steps.
 :::
 
 On Sphinx, the symbol data comes from the site itself. Every HTML build
 writes `objects.inv`, the inventory intersphinx reads, which lists each
-documented object with its kind and anchor. The `doctip build` command
+documented object with its kind and anchor. The `doc-intelli-hint build` command
 reads it, takes signatures, docstring summaries, and base classes from the
 autodoc pages, and writes the data files with the hover script beside them.
 
@@ -21,7 +21,7 @@ autodoc pages, and writes the data files with the hover script beside them.
 Add the script to `conf.py`:
 
 ```python
-html_js_files = [("doctip/doctip.js", {"defer": "defer"})]
+html_js_files = [("doc-intelli-hint/doc-intelli-hint.js", {"defer": "defer"})]
 ```
 
 Sphinx resolves the path inside `_static/` and adjusts it for every page
@@ -29,15 +29,15 @@ depth.
 
 ## Build the data
 
-Run `doctip build` on the HTML output after each Sphinx build:
+Run `doc-intelli-hint build` on the HTML output after each Sphinx build:
 
 ```bash
 sphinx-build -b html docs docs/_build/html
-npx doctip build docs/_build/html
+npx doc-intelli-hint build docs/_build/html
 ```
 
-The command writes `names.json`, `info.json`, and `doctip.js` to
-`_build/html/_static/doctip/`. The script finds its data next to itself,
+The command writes `names.json`, `info.json`, and `doc-intelli-hint.js` to
+`_build/html/_static/doc-intelli-hint/`. The script finds its data next to itself,
 so it needs no options. Reference links in the data are relative, so the
 output works under any deploy path.
 
@@ -63,8 +63,8 @@ with zipfile.ZipFile(bundle) as archive:
 ```
 
 Tooltips follow the theme's light and dark palette on Furo. On other
-themes, set the [`--doctip-*` color variables](/script-tag#colors).
+themes, set the [`--doc-intelli-hint-*` color variables](/script-tag#colors).
 
 `sphinx-autobuild` serves a fresh build without the data. Run
-`doctip build` once against its output directory to see hovers while
+`doc-intelli-hint build` once against its output directory to see hovers while
 writing.
