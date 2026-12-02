@@ -12,7 +12,7 @@ export default defineConfig({
   lastModified: 'git',
   deployment: {
     site: 'https://rachfop.github.io',
-    base: '/quick-ref',
+    base: '/doctip',
   },
   integrations: [
     // Serves public/doctip/names.json and info.json; the deploy base

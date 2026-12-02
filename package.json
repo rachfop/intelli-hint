@@ -16,15 +16,15 @@
     "sphinx",
     "tooltip"
   ],
-  "homepage": "https://github.com/rachfop/quick-ref#readme",
+  "homepage": "https://github.com/rachfop/doctip#readme",
   "bugs": {
-    "url": "https://github.com/rachfop/quick-ref/issues"
+    "url": "https://github.com/rachfop/doctip/issues"
   },
   "license": "MIT",
   "author": "Patrick Rachford",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/rachfop/quick-ref.git"
+    "url": "git+https://github.com/rachfop/doctip.git"
   },
   "bin": {
     "doctip": "lib/cli/index.js"

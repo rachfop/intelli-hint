@@ -10,19 +10,19 @@ your site generator, follow that generator's setup page, wire symbol data
 into your build, and check the result in a browser.
 
 <Prompt description="Add **doctip** hovers to this docs site." actions={["copy", "cursor"]}>
-Add doctip to this repository's documentation site. doctip gives API docs editor-style hovers: a mention of a documented API symbol, in prose, inline code, or a code block, carries a hover cue (a dotted underline and a faint wash of the link color), and hovering one shows a tooltip with the symbol's kind, signature, docstring summary, and a link to its reference page. Docs: https://rachfop.github.io/quick-ref/
+Add doctip to this repository's documentation site. doctip gives API docs editor-style hovers: a mention of a documented API symbol, in prose, inline code, or a code block, carries a hover cue (a dotted underline and a faint wash of the link color), and hovering one shows a tooltip with the symbol's kind, signature, docstring summary, and a link to its reference page. Docs: https://rachfop.github.io/doctip/
 
 1. Find the docs site and its generator. Look for `docusaurus.config.*` (Docusaurus), `blume.config.ts` (Blume), `astro.config.*` (Astro or Starlight), `conf.py` next to `.rst` or `.md` sources (Sphinx), or `mkdocs.yml` (MkDocs). Anything else, such as Hugo, Jekyll, or hand-written HTML, counts as "any other static site generator". If the repository holds more than one docs site, ask me which one to set up.
 
 2. Read the setup page for that generator, in Markdown, and follow it:
-   - Docusaurus: https://rachfop.github.io/quick-ref/docusaurus.md
-   - Astro and Starlight: https://rachfop.github.io/quick-ref/astro.md
-   - Blume: https://rachfop.github.io/quick-ref/blume.md
-   - Sphinx: https://rachfop.github.io/quick-ref/sphinx.md
-   - MkDocs: https://rachfop.github.io/quick-ref/mkdocs.md
-   - Any other static site generator: https://rachfop.github.io/quick-ref/script-tag.md
+   - Docusaurus: https://rachfop.github.io/doctip/docusaurus.md
+   - Astro and Starlight: https://rachfop.github.io/doctip/astro.md
+   - Blume: https://rachfop.github.io/doctip/blume.md
+   - Sphinx: https://rachfop.github.io/doctip/sphinx.md
+   - MkDocs: https://rachfop.github.io/doctip/mkdocs.md
+   - Any other static site generator: https://rachfop.github.io/doctip/script-tag.md
 
-3. Provide the symbol data. On Sphinx, and on MkDocs with mkdocstrings, run `doctip build` on the built site after every docs build, as the setup page shows. On every other generator, doctip needs a names JSON and an info JSON, with the schemas at https://rachfop.github.io/quick-ref/index-files.md. Write a small script that generates both from the API's existing source of truth (for example a Sphinx `objects.inv`, generated API reference pages, or the package's own docstrings), and run it before every docs build. Don't hand-write the data.
+3. Provide the symbol data. On Sphinx, and on MkDocs with mkdocstrings, run `doctip build` on the built site after every docs build, as the setup page shows. On every other generator, doctip needs a names JSON and an info JSON, with the schemas at https://rachfop.github.io/doctip/index-files.md. Write a small script that generates both from the API's existing source of truth (for example a Sphinx `objects.inv`, generated API reference pages, or the package's own docstrings), and run it before every docs build. Don't hand-write the data.
 
 4. Add the build step to the scripts the project already uses (package.json scripts, a Makefile, or the CI workflow that builds the docs), so the data regenerates on every build.
 
@@ -30,7 +30,7 @@ Add doctip to this repository's documentation site. doctip gives API docs editor
 
 6. Tell me what you changed, which command regenerates the data, and the page you verified.
 
-Rules for symbol resolution are at https://rachfop.github.io/quick-ref/resolution.md, and every option is at https://rachfop.github.io/quick-ref/api-reference.md.
+Rules for symbol resolution are at https://rachfop.github.io/doctip/resolution.md, and every option is at https://rachfop.github.io/doctip/api-reference.md.
 
 </Prompt>
 

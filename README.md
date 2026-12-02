@@ -46,7 +46,7 @@ npm install doctip
 
 ## Set up your site
 
-The [docs site](https://rachfop.github.io/quick-ref/) has a full setup page
+The [docs site](https://rachfop.github.io/doctip/) has a full setup page
 for each generator. The short versions:
 
 **Docusaurus 3.8 or later.** Put `names.json` and `info.json` in
