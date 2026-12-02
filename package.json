@@ -1,5 +1,5 @@
 {
-  "name": "doc-intelli-hint",
+  "name": "intelli-hint",
   "version": "0.1.0",
   "description": "Editor-style API hover tooltips for docs: signatures and docstrings on every API symbol in code blocks and prose. Docusaurus, Astro, Sphinx, MkDocs, or any other static site generator.",
   "keywords": [
@@ -7,27 +7,27 @@
     "astro",
     "astro-integration",
     "code",
-    "doc-intelli-hint",
     "documentation",
     "docusaurus",
     "docusaurus-plugin",
     "hover",
+    "intelli-hint",
     "mkdocs",
     "sphinx",
     "tooltip"
   ],
-  "homepage": "https://github.com/rachfop/doc-intelli-hint#readme",
+  "homepage": "https://github.com/rachfop/intelli-hint#readme",
   "bugs": {
-    "url": "https://github.com/rachfop/doc-intelli-hint/issues"
+    "url": "https://github.com/rachfop/intelli-hint/issues"
   },
   "license": "MIT",
   "author": "Patrick Rachford",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/rachfop/doc-intelli-hint.git"
+    "url": "git+https://github.com/rachfop/intelli-hint.git"
   },
   "bin": {
-    "doc-intelli-hint": "lib/cli/index.js"
+    "intelli-hint": "lib/cli/index.js"
   },
   "files": [
     "lib",
@@ -60,7 +60,7 @@
       "types": "./lib/astro/client.d.ts",
       "default": "./lib/astro/client.js"
     },
-    "./browser": "./lib/browser/doc-intelli-hint.js",
+    "./browser": "./lib/browser/intelli-hint.js",
     "./styles": "./lib/browser/styles.css",
     "./data": "./lib/fallback-data.json",
     "./config": "./lib/fallback-config.json",

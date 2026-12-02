@@ -1,14 +1,14 @@
 {
-  "pluginDocIntelliHint": {
+  "pluginIntelliHint": {
     "kind": "plugin",
-    "sig": "pluginDocIntelliHint(context: LoadContext, options: PluginOptions): Plugin",
+    "sig": "pluginIntelliHint(context: LoadContext, options: PluginOptions): Plugin",
     "doc": "The Docusaurus plugin. Registers the theme components that annotate code blocks, aliases the packed names JSON and the runtime config into the client bundle, and mounts the hover runtime through Root. Prose mentions are annotated by the rehype pass, registered separately.",
-    "url": "../api-reference#plugindocintellihint"
+    "url": "../api-reference#pluginintellihint"
   },
   "validateOptions": {
     "kind": "function",
     "sig": "validateOptions({ options }: { options: unknown }): PluginOptions",
-    "doc": "Validates the plugin options and fills in defaults. Docusaurus calls it before pluginDocIntelliHint.",
+    "doc": "Validates the plugin options and fills in defaults. Docusaurus calls it before pluginIntelliHint.",
     "url": "../api-reference#validateoptions"
   },
   "PluginOptions": {
@@ -19,13 +19,13 @@
   "dataFile": {
     "kind": "option",
     "sig": "dataFile?: string",
-    "doc": "Path to the names JSON your index generator writes, relative to the site directory. Shape: {ids: string[], bases?: Record<string, string[]>, version?: string}. Default: 'static/doc-intelli-hint/names.json'.",
+    "doc": "Path to the names JSON your index generator writes, relative to the site directory. Shape: {ids: string[], bases?: Record<string, string[]>, version?: string}. Default: 'static/intelli-hint/names.json'.",
     "url": "../api-reference#pluginoptions"
   },
   "infoUrl": {
     "kind": "option",
     "sig": "infoUrl?: string",
-    "doc": "URL the runtime fetches the info JSON from, with ?v=<version> appended from the names JSON. A root-relative URL gets the site's baseUrl prefixed. Default: '/doc-intelli-hint/info.json'.",
+    "doc": "URL the runtime fetches the info JSON from, with ?v=<version> appended from the names JSON. A root-relative URL gets the site's baseUrl prefixed. Default: '/intelli-hint/info.json'.",
     "url": "../api-reference#pluginoptions"
   },
   "preferPrefixes": {
@@ -46,39 +46,39 @@
     "doc": "Route prefixes whose code blocks stay unannotated, under the site's baseUrl: pages for another language or another version of the API than the index describes, e.g. ['/stable/', '/api/rust/']. Pass the same pages to the rehype pass's exclude. Default: [].",
     "url": "../api-reference#pluginoptions"
   },
-  "DocIntelliHintRuntime": {
+  "IntelliHintRuntime": {
     "kind": "component",
-    "sig": "DocIntelliHintRuntime({ children }: { children?: ReactNode }): ReactNode",
+    "sig": "IntelliHintRuntime({ children }: { children?: ReactNode }): ReactNode",
     "doc": "Starts the hover runtime and loads its styles. The plugin's Root mounts it; mount it yourself (around your layout) only when another plugin's Root replaces this one.",
-    "url": "../api-reference#docintellihintruntime"
+    "url": "../api-reference#intellihintruntime"
   },
-  "rehypeDocIntelliHint": {
+  "rehypeIntelliHint": {
     "kind": "plugin",
-    "sig": "rehypeDocIntelliHint(options?: RehypeDocIntelliHintOptions): (tree: Node, file?: PageFile) => void",
-    "doc": "The rehype pass. Stamps data-doc-intelli-hint-id onto prose mentions of API symbols at build time: inline code, and links to API pages. A mention annotates only when it resolves to one symbol; a link to an API page names its symbol even when the bare name is ambiguous.",
-    "url": "../api-reference#rehypedocintellihint"
+    "sig": "rehypeIntelliHint(options?: RehypeIntelliHintOptions): (tree: Node, file?: PageFile) => void",
+    "doc": "The rehype pass. Stamps data-intelli-hint-id onto prose mentions of API symbols at build time: inline code, and links to API pages. A mention annotates only when it resolves to one symbol; a link to an API page names its symbol even when the bare name is ambiguous.",
+    "url": "../api-reference#rehypeintellihint"
   },
-  "RehypeDocIntelliHintOptions": {
+  "RehypeIntelliHintOptions": {
     "kind": "interface",
     "doc": "Options for the rehype pass, passed in the markdown config.",
-    "url": "../api-reference#rehypedocintellihintoptions"
+    "url": "../api-reference#rehypeintellihintoptions"
   },
-  "docIntelliHint": {
+  "intelliHint": {
     "kind": "integration",
-    "sig": "docIntelliHint(options?: docIntelliHint.DocIntelliHintAstroOptions): docIntelliHint.DocIntelliHintIntegration",
-    "doc": "The Astro integration, for Blume and plain Astro sites. Injects one script on every page that fetches the names JSON, stamps data-doc-intelli-hint-id onto prose mentions and Python code blocks in the DOM, and wires the tooltip. Annotation runs in the browser, so it works with any Markdown processor and behaves the same in dev and production.",
-    "url": "../api-reference#docintellihint"
+    "sig": "intelliHint(options?: intelliHint.IntelliHintAstroOptions): intelliHint.IntelliHintIntegration",
+    "doc": "The Astro integration, for Blume and plain Astro sites. Injects one script on every page that fetches the names JSON, stamps data-intelli-hint-id onto prose mentions and Python code blocks in the DOM, and wires the tooltip. Annotation runs in the browser, so it works with any Markdown processor and behaves the same in dev and production.",
+    "url": "../api-reference#intellihint"
   },
-  "DocIntelliHintAstroOptions": {
+  "IntelliHintAstroOptions": {
     "kind": "interface",
-    "doc": "Options for the Astro integration, passed to docIntelliHint().",
-    "url": "../api-reference#docintellihintastrooptions"
+    "doc": "Options for the Astro integration, passed to intelliHint().",
+    "url": "../api-reference#intellihintastrooptions"
   },
   "namesUrl": {
     "kind": "option",
     "sig": "namesUrl?: string",
-    "doc": "URL the browser fetches the names JSON from. A root-relative URL gets the site's base prefixed. Shape: {ids: string[], bases?: Record<string, string[]>, version?: string}. Default: '/doc-intelli-hint/names.json'.",
-    "url": "../api-reference#docintellihintastrooptions"
+    "doc": "URL the browser fetches the names JSON from. A root-relative URL gets the site's base prefixed. Shape: {ids: string[], bases?: Record<string, string[]>, version?: string}. Default: '/intelli-hint/names.json'.",
+    "url": "../api-reference#intellihintastrooptions"
   },
   "ScriptAttributes": {
     "kind": "attributes",
@@ -115,52 +115,52 @@
     "doc": "Language assumed for code blocks with no language marker. Set it to python when the highlighter emits no language class; on MkDocs, enable pymdownx.highlight's pygments_lang_class instead. Default: none.",
     "url": "../api-reference#scriptattributes"
   },
-  "initDocIntelliHint": {
+  "initIntelliHint": {
     "kind": "function",
-    "sig": "initDocIntelliHint(config: DocIntelliHintClientConfig): Promise<void>",
+    "sig": "initIntelliHint(config: IntelliHintClientConfig): Promise<void>",
     "doc": "Boot the runtime: load the names JSON, annotate the current document, wire the hover listeners, and keep annotating as the page changes. A second call is a no-op.",
-    "url": "../api-reference#initdocintellihint"
+    "url": "../api-reference#initintellihint"
   },
-  "DocIntelliHintClientConfig": {
+  "IntelliHintClientConfig": {
     "kind": "interface",
     "doc": "The resolved config the browser entry receives.",
-    "url": "../api-reference#docintellihintclientconfig"
+    "url": "../api-reference#intellihintclientconfig"
   },
-  "DocIntelliHintClientConfig.namesUrl": {
+  "IntelliHintClientConfig.namesUrl": {
     "kind": "property",
     "sig": "namesUrl: string",
     "doc": "URL the browser fetches the names JSON from.",
-    "url": "../api-reference#docintellihintclientconfig"
+    "url": "../api-reference#intellihintclientconfig"
   },
-  "DocIntelliHintClientConfig.infoUrl": {
+  "IntelliHintClientConfig.infoUrl": {
     "kind": "property",
     "sig": "infoUrl: string",
     "doc": "URL the runtime fetches the info JSON from.",
-    "url": "../api-reference#docintellihintclientconfig"
+    "url": "../api-reference#intellihintclientconfig"
   },
-  "DocIntelliHintClientConfig.preferPrefixes": {
+  "IntelliHintClientConfig.preferPrefixes": {
     "kind": "property",
     "sig": "preferPrefixes: string[]",
     "doc": "Id prefixes that win a short-name collision.",
-    "url": "../api-reference#docintellihintclientconfig"
+    "url": "../api-reference#intellihintclientconfig"
   },
-  "DocIntelliHintClientConfig.languages": {
+  "IntelliHintClientConfig.languages": {
     "kind": "property",
     "sig": "languages: string[]",
     "doc": "Language modules to enable for code annotation.",
-    "url": "../api-reference#docintellihintclientconfig"
+    "url": "../api-reference#intellihintclientconfig"
   },
-  "DocIntelliHintClientConfig.defaultLanguage": {
+  "IntelliHintClientConfig.defaultLanguage": {
     "kind": "property",
     "sig": "defaultLanguage?: string",
     "doc": "Language assumed for code blocks that carry no language marker.",
-    "url": "../api-reference#docintellihintclientconfig"
+    "url": "../api-reference#intellihintclientconfig"
   },
-  "DocIntelliHintClientConfig.exclude": {
+  "IntelliHintClientConfig.exclude": {
     "kind": "property",
     "sig": "exclude?: string[]",
     "doc": "Path prefixes, base path included, of pages left unannotated.",
-    "url": "../api-reference#docintellihintclientconfig"
+    "url": "../api-reference#intellihintclientconfig"
   },
   "buildIndex": {
     "kind": "function",
@@ -195,7 +195,7 @@
   "resolveHref": {
     "kind": "function",
     "sig": "resolveHref(href: string, index: SymbolIndex): string | undefined",
-    "doc": "Extract a symbol id from a link to an API page on the same site. A fragment naming a symbol wins (pathlib.html#pathlib.Path, the shape Sphinx and mkdocstrings emit); otherwise the page path's last segment names it when it reads as a symbol page: a dotted id (pathlib.Path/) or a Markdown file (Path.md). A plain path segment (/doc-intelli-hint/, a site's own base path) is a page, not a symbol. Links with a scheme or host (https://docs.python.org/...#int) point at another site's symbols and never resolve, and only ids in the index count.",
+    "doc": "Extract a symbol id from a link to an API page on the same site. A fragment naming a symbol wins (pathlib.html#pathlib.Path, the shape Sphinx and mkdocstrings emit); otherwise the page path's last segment names it when it reads as a symbol page: a dotted id (pathlib.Path/) or a Markdown file (Path.md). A plain path segment (/intelli-hint/, a site's own base path) is a page, not a symbol. Links with a scheme or host (https://docs.python.org/...#int) point at another site's symbols and never resolve, and only ids in the index count.",
     "url": "../api-reference#resolvehref"
   },
   "resolveDotted": {

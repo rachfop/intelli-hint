@@ -1,6 +1,6 @@
 /**
  * The hover runtime every adapter shares: hovering (or keyboard-focusing)
- * any element with `data-doc-intelli-hint-id` highlights every element carrying the
+ * any element with `data-intelli-hint-id` highlights every element carrying the
  * same id on the page and opens an IDE-style tooltip with the symbol's
  * signature and docstring summary, loaded lazily from the info JSON.
  *
@@ -29,7 +29,7 @@ interface InfoEntry {
 
 type InfoJson = Record<string, InfoEntry>;
 
-const TOOLTIP_ID = 'doc-intelli-hint-tooltip';
+const TOOLTIP_ID = 'intelli-hint-tooltip';
 const TOOLTIP_MAX_WIDTH = 560;
 /** Viewport margin kept clear around the tooltip, in px. */
 const TOOLTIP_MARGIN_PX = 8;
@@ -73,14 +73,14 @@ function infoHref(): string {
 
 function fetchInfoJson(): Promise<InfoJson> {
   if (!infoPromise && infoFailedAt && Date.now() - infoFailedAt < INFO_RETRY_MS) {
-    return Promise.reject(new Error('doc-intelli-hint: info JSON unavailable'));
+    return Promise.reject(new Error('intelli-hint: info JSON unavailable'));
   }
   infoPromise ??= fetch(infoHref())
     .then(async (resp) => {
-      if (!resp.ok) throw new Error(`doc-intelli-hint: HTTP ${resp.status}`);
+      if (!resp.ok) throw new Error(`intelli-hint: HTTP ${resp.status}`);
       const data: unknown = await resp.json();
       if (typeof data !== 'object' || data === null || Array.isArray(data)) {
-        throw new Error('doc-intelli-hint: info JSON is not an object');
+        throw new Error('intelli-hint: info JSON is not an object');
       }
       infoFailedAt = 0;
       return data as InfoJson;
@@ -195,24 +195,24 @@ function renderTooltip(
   tooltip ??= document.createElement('div');
   const el = tooltip;
   const badge = info?.kind
-    ? `<span class="doc-intelli-hint-kind doc-intelli-hint-kind-${escapeHtml(info.kind)}">${escapeHtml(info.kind)}</span>`
+    ? `<span class="intelli-hint-kind intelli-hint-kind-${escapeHtml(info.kind)}">${escapeHtml(info.kind)}</span>`
     : '';
   const href = info?.url ? entryHref(info.url) : undefined;
   let body: string;
   if (info === undefined) {
-    body = '<div class="doc-intelli-hint-doc">Loading…</div>';
+    body = '<div class="intelli-hint-doc">Loading…</div>';
   } else {
     body =
       (info?.sig
-        ? `<pre class="doc-intelli-hint-sig"><code>${escapeHtml(info.sig)}</code></pre>`
+        ? `<pre class="intelli-hint-sig"><code>${escapeHtml(info.sig)}</code></pre>`
         : '') +
-      (info?.doc ? `<div class="doc-intelli-hint-doc">${escapeHtml(info.doc)}</div>` : '') +
+      (info?.doc ? `<div class="intelli-hint-doc">${escapeHtml(info.doc)}</div>` : '') +
       (href
-        ? `<a class="doc-intelli-hint-link" href="${escapeHtml(href)}">View full reference →</a>`
+        ? `<a class="intelli-hint-link" href="${escapeHtml(href)}">View full reference →</a>`
         : '');
   }
   el.id = TOOLTIP_ID;
-  el.className = 'doc-intelli-hint-tooltip';
+  el.className = 'intelli-hint-tooltip';
   // The qualified id reads as a locator: muted path, emphasized leaf.
   // Segments keep their real separators (a Python "path" is dotted), so
   // the id stays accurate to copy, and the leaf alone carries weight.
@@ -220,17 +220,17 @@ function renderTooltip(
   const leaf = escapeHtml(id.slice(lastDot + 1));
   const path =
     lastDot > 0
-      ? `<span class="doc-intelli-hint-path">${escapeHtml(id.slice(0, lastDot))}.</span>`
+      ? `<span class="intelli-hint-path">${escapeHtml(id.slice(0, lastDot))}.</span>`
       : '';
-  el.innerHTML = `<div class="doc-intelli-hint-head">${badge}<code class="doc-intelli-hint-name">${path}${leaf}</code></div>${body}`;
-  const link = el.querySelector<HTMLAnchorElement>('.doc-intelli-hint-link');
+  el.innerHTML = `<div class="intelli-hint-head">${badge}<code class="intelli-hint-name">${path}${leaf}</code></div>${body}`;
+  const link = el.querySelector<HTMLAnchorElement>('.intelli-hint-link');
   // Clicking the reference is a decisive act: close the tooltip so it
   // can't linger over the page it jumps to.
   link?.addEventListener('click', () => hide());
   document.body.append(el);
   clearDescribedBy();
   // Screen readers announce the description of the focused element, which
-  // for `<a href><code data-doc-intelli-hint-id>` is the link, not the annotated code.
+  // for `<a href><code data-intelli-hint-id>` is the link, not the annotated code.
   (focusOrigin ?? anchor).setAttribute('aria-describedby', TOOLTIP_ID);
   placeTooltip(anchor);
 }
@@ -275,7 +275,7 @@ function destroyTooltip(): void {
 }
 
 function clearHighlight(): void {
-  for (const el of highlightEls) el.classList.remove('doc-intelli-hint-hl');
+  for (const el of highlightEls) el.classList.remove('intelli-hint-hl');
   highlightEls = [];
   clearDescribedBy();
 }
@@ -308,9 +308,9 @@ function show(el: Element, id: string, origin: Element | null = null): void {
   shownByFocus = origin !== null;
   focusOrigin = origin;
   highlightEls = Array.from(
-    document.querySelectorAll(`[data-doc-intelli-hint-id="${CSS.escape(id)}"]`),
+    document.querySelectorAll(`[data-intelli-hint-id="${CSS.escape(id)}"]`),
   ).filter((target) => !inTooltip(target));
-  for (const target of highlightEls) target.classList.add('doc-intelli-hint-hl');
+  for (const target of highlightEls) target.classList.add('intelli-hint-hl');
   destroyTooltip();
   clearTimeout(graceTimer);
   anchorObserver ??= new MutationObserver(checkAnchor);
@@ -382,11 +382,9 @@ function onMouseOver(e: MouseEvent): void {
     cancelHide();
     return;
   }
-  const el = (e.target as Element | null)?.closest?.(
-    '[data-doc-intelli-hint-id]',
-  ) as Element | null;
+  const el = (e.target as Element | null)?.closest?.('[data-intelli-hint-id]') as Element | null;
   if (!el) return;
-  const id = el.getAttribute('data-doc-intelli-hint-id');
+  const id = el.getAttribute('data-intelli-hint-id');
   if (!id) return;
   // Moving straight from the token/tooltip to another symbol keeps the
   // current tooltip until the new one settles.
@@ -437,11 +435,11 @@ function onMouseMove(e: MouseEvent): void {
 
 function onMouseOut(e: MouseEvent): void {
   const target = e.target as Element | null;
-  const fromToken = target?.closest?.('[data-doc-intelli-hint-id]');
+  const fromToken = target?.closest?.('[data-intelli-hint-id]');
   const fromTooltip = inTooltip(target);
   if (!fromToken && !fromTooltip) return;
   const to = e.relatedTarget as Element | null;
-  if (to && (to.closest?.('[data-doc-intelli-hint-id]') || inTooltip(to))) {
+  if (to && (to.closest?.('[data-intelli-hint-id]') || inTooltip(to))) {
     // Still connected (token -> tooltip or tooltip -> token).
     cancelHide();
     return;
@@ -456,14 +454,14 @@ function onMouseOut(e: MouseEvent): void {
 /**
  * The annotated element a focus target stands for: the target itself, an
  * annotated ancestor, or an annotated descendant (a link wrapping
- * `<code data-doc-intelli-hint-id>`, the common shape of a prose cross-reference).
+ * `<code data-intelli-hint-id>`, the common shape of a prose cross-reference).
  */
 function focusAnchor(target: Element): Element | null {
   // Links and buttons only: a focusable code block (`<pre tabindex="0">`)
   // contains many symbols and stands for none of them.
   return (
-    target.closest('[data-doc-intelli-hint-id]') ??
-    (target.matches('a, button') ? target.querySelector('[data-doc-intelli-hint-id]') : null)
+    target.closest('[data-intelli-hint-id]') ??
+    (target.matches('a, button') ? target.querySelector('[data-intelli-hint-id]') : null)
   );
 }
 
@@ -474,7 +472,7 @@ function onFocusIn(e: FocusEvent): void {
   // tooltip should follow the pointer rules there.
   if (!target.matches(':focus-visible')) return;
   const el = focusAnchor(target);
-  const id = el?.getAttribute('data-doc-intelli-hint-id');
+  const id = el?.getAttribute('data-intelli-hint-id');
   if (!el || !id) return;
   cancelPending();
   cancelHide();
@@ -549,7 +547,7 @@ function onKeyDown(e: KeyboardEvent): void {
     return;
   }
   if (e.key !== 'Tab' || !shownByFocus || !(focusOrigin instanceof HTMLElement)) return;
-  const link = tooltip?.querySelector<HTMLAnchorElement>('.doc-intelli-hint-link');
+  const link = tooltip?.querySelector<HTMLAnchorElement>('.intelli-hint-link');
   const active = document.activeElement;
   if (!e.shiftKey && link && active === focusOrigin) {
     e.preventDefault();

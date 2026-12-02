@@ -15,7 +15,7 @@
  * stream to annotate. The annotator reads the block's text, computes which
  * identifier ranges resolve (resolveCodePieces, the chain walk
  * annotateLines also runs, with comment/string regions from
- * pythonSkipRegions), and wraps those ranges in <span data-doc-intelli-hint-id>
+ * pythonSkipRegions), and wraps those ranges in <span data-intelli-hint-id>
  * without disturbing the highlighting spans.
  */
 import {
@@ -69,8 +69,8 @@ const CHROME_SELECTOR = [
   '.md-sidebar',
   '.md-header',
   '.md-footer',
-  // doc-intelli-hint's own tooltip: its signature names the symbol being shown.
-  '#doc-intelli-hint-tooltip',
+  // intelli-hint's own tooltip: its signature names the symbol being shown.
+  '#intelli-hint-tooltip',
 ].join(', ');
 
 /** Line-number gutters inline with the code (Pygments `linenos`, Material
@@ -119,7 +119,7 @@ function annotateLinks(index: SymbolIndex, root: ParentNode): void {
   for (const link of Array.from(root.querySelectorAll('a[href]'))) {
     if (
       link.closest('pre') ||
-      link.hasAttribute('data-doc-intelli-hint-id') ||
+      link.hasAttribute('data-intelli-hint-id') ||
       link.closest(CHROME_SELECTOR) ||
       link.closest(HEADING_SELECTOR)
     ) {
@@ -135,8 +135,8 @@ function annotateLinks(index: SymbolIndex, root: ParentNode): void {
     for (const code of codes) {
       if (id) {
         resolvedMentions.add(code);
-        if (!code.hasAttribute('data-doc-intelli-hint-id'))
-          code.setAttribute('data-doc-intelli-hint-id', id);
+        if (!code.hasAttribute('data-intelli-hint-id'))
+          code.setAttribute('data-intelli-hint-id', id);
       } else if (isExternalHref(href)) {
         resolvedMentions.add(code);
       }
@@ -146,8 +146,7 @@ function annotateLinks(index: SymbolIndex, root: ParentNode): void {
     // it when its text names the symbol, so "Device" links the class but
     // "see the device docs" stays a plain link.
     const text = (link.textContent ?? '').trim().replace(/\(\)$/, '');
-    if (text === id || text === id.split('.').pop())
-      link.setAttribute('data-doc-intelli-hint-id', id);
+    if (text === id || text === id.split('.').pop()) link.setAttribute('data-intelli-hint-id', id);
   }
 }
 
@@ -157,7 +156,7 @@ function annotateInlineCode(index: SymbolIndex, root: ParentNode): void {
     resolvedMentions.add(el);
     if (
       el.closest('pre') ||
-      el.hasAttribute('data-doc-intelli-hint-id') ||
+      el.hasAttribute('data-intelli-hint-id') ||
       el.closest(CHROME_SELECTOR) ||
       el.closest(HEADING_SELECTOR)
     )
@@ -165,7 +164,7 @@ function annotateInlineCode(index: SymbolIndex, root: ParentNode): void {
     const text = (el.textContent ?? '').trim();
     if (!text) continue;
     const id = resolveProseMention(text, index);
-    if (id) el.setAttribute('data-doc-intelli-hint-id', id);
+    if (id) el.setAttribute('data-intelli-hint-id', id);
   }
 }
 
@@ -194,10 +193,10 @@ function annotateCodeBlocks(index: SymbolIndex, options: AnnotateOptions, root: 
     const block = code ?? pre;
     if (annotatedBlocks.has(block) && annotatedBlocks.get(block) === block.firstChild) continue;
     // Line-number gutters (Pygments `linenos`) hold digits only.
-    if (pre.closest('.linenos, .linenodiv, #doc-intelli-hint-tooltip')) continue;
+    if (pre.closest('.linenos, .linenodiv, #intelli-hint-tooltip')) continue;
     const language = blockLanguage(pre, code) ?? options.defaultLanguage;
     if (!isPythonLanguage(language)) continue;
-    if (!block.querySelector('[data-doc-intelli-hint-id]')) annotatePythonCode(block, index);
+    if (!block.querySelector('[data-intelli-hint-id]')) annotatePythonCode(block, index);
     annotatedBlocks.set(block, block.firstChild);
   }
 }
@@ -280,7 +279,7 @@ function annotatePythonCode(code: Element, index: SymbolIndex): void {
       node.splitText(w.end - base);
       const target = node.splitText(w.start - base);
       const span = document.createElement('span');
-      span.setAttribute('data-doc-intelli-hint-id', w.id);
+      span.setAttribute('data-intelli-hint-id', w.id);
       target.replaceWith(span);
       span.append(target);
     }

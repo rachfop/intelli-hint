@@ -1,16 +1,16 @@
 ---
 title: Set up Docusaurus
-description: Register the doc-intelli-hint plugin and rehype pass in a Docusaurus site.
+description: Register the intelli-hint plugin and rehype pass in a Docusaurus site.
 sidebar:
   label: Docusaurus
 ---
 
 :::tip
-To have an LLM add doc-intelli-hint for you, paste the [Get started](/get-started)
+To have an LLM add intelli-hint for you, paste the [Get started](/get-started)
 prompt into it. This page covers the manual steps.
 :::
 
-On Docusaurus, doc-intelli-hint annotates at build time. The plugin annotates code
+On Docusaurus, intelli-hint annotates at build time. The plugin annotates code
 blocks as they render, and the rehype pass annotates prose mentions, so the
 HTML ships with every symbol already marked.
 
@@ -20,15 +20,15 @@ The plugin needs Docusaurus 3.8 or later: it overrides the
 `CodeBlock/Line/Token` theme component, which Docusaurus added in 3.8.
 
 ```bash
-npm install doc-intelli-hint
+npm install intelli-hint
 ```
 
 ## Add the data files
 
 Generate the [names JSON and info JSON](/index-files) in a prebuild step and
-write both to `static/doc-intelli-hint/`. The plugin reads
-`static/doc-intelli-hint/names.json` at build time, and the browser fetches
-`/doc-intelli-hint/info.json` on first hover.
+write both to `static/intelli-hint/`. The plugin reads
+`static/intelli-hint/names.json` at build time, and the browser fetches
+`/intelli-hint/info.json` on first hover.
 
 If the names JSON doesn't exist when the build starts, the plugin builds
 with an empty index and logs a warning. Hovers stay inert until you generate
@@ -39,16 +39,16 @@ the index.
 Register the plugin for code blocks and the rehype pass for prose:
 
 ```js
-const docIntelliHintRehype = require('doc-intelli-hint/rehype');
+const intelliHintRehype = require('intelli-hint/rehype');
 
 module.exports = {
-  plugins: [require.resolve('doc-intelli-hint/docusaurus')],
+  plugins: [require.resolve('intelli-hint/docusaurus')],
   presets: [
     [
       'classic',
       {
-        docs: { rehypePlugins: [docIntelliHintRehype] },
-        pages: { rehypePlugins: [docIntelliHintRehype] },
+        docs: { rehypePlugins: [intelliHintRehype] },
+        pages: { rehypePlugins: [intelliHintRehype] },
       },
     ],
   ],
@@ -60,7 +60,7 @@ symbols: `docs`, `pages`, and `blog` each take their own `rehypePlugins`. A
 mention inside a link to the symbol's page takes its id from the href, so
 linked mentions resolve even when the bare name is ambiguous.
 
-Both read `static/doc-intelli-hint/names.json` by default, relative to the site
+Both read `static/intelli-hint/names.json` by default, relative to the site
 directory. To keep the files elsewhere, pass
 [`dataFile`](/api-reference#pluginoptions) to the plugin and the rehype pass,
 and [`infoUrl`](/api-reference#pluginoptions) to the plugin. A root-relative
@@ -73,29 +73,29 @@ another version, such as a stable copy of the docs next to the nightly
 index, would show the wrong symbols. Exclude them from both passes: the
 plugin's [`exclude`](/api-reference#pluginoptions) takes route prefixes for
 code blocks, and the rehype pass's
-[`exclude`](/api-reference#rehypedocintellihintoptions) takes source paths for
+[`exclude`](/api-reference#rehypeintellihintoptions) takes source paths for
 prose:
 
 ```js
-plugins: [[require.resolve('doc-intelli-hint/docusaurus'), { exclude: ['/stable/'] }]],
+plugins: [[require.resolve('intelli-hint/docusaurus'), { exclude: ['/stable/'] }]],
 // ...
 docs: {
-  rehypePlugins: [[docIntelliHintRehype, { exclude: ['versioned_docs/'] }]],
+  rehypePlugins: [[intelliHintRehype, { exclude: ['versioned_docs/'] }]],
 },
 ```
 
 ## Sites that ship their own Root
 
 Docusaurus renders the `Root` of the last plugin that provides one. The
-doc-intelli-hint plugin's `Root` starts the hover runtime, so when a plugin
+intelli-hint plugin's `Root` starts the hover runtime, so when a plugin
 registered after it ships its own `Root`, mount the runtime yourself, in a
 swizzled layout provider:
 
 ```js
-import DocIntelliHintRuntime from 'doc-intelli-hint/docusaurus/runtime';
+import IntelliHintRuntime from 'intelli-hint/docusaurus/runtime';
 
 // In src/theme/Layout/Provider/index.tsx:
-// composeProviders([..., DocIntelliHintRuntime])
+// composeProviders([..., IntelliHintRuntime])
 ```
 
-`DocIntelliHintRuntime` loads the hover styles along with the runtime.
+`IntelliHintRuntime` loads the hover styles along with the runtime.

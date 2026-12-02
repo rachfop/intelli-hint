@@ -1,12 +1,12 @@
 /**
  * The site's index and runtime config on Docusaurus. The plugin's webpack
- * config aliases `doc-intelli-hint/data` to the packed names JSON and
- * `doc-intelli-hint/config` to the options it writes at config time; outside a
+ * config aliases `intelli-hint/data` to the packed names JSON and
+ * `intelli-hint/config` to the options it writes at config time; outside a
  * Docusaurus build the package's own fallbacks (an empty index, default
  * options) answer those imports.
  */
-import data from 'doc-intelli-hint/data';
-import config from 'doc-intelli-hint/config';
+import data from 'intelli-hint/data';
+import config from 'intelli-hint/config';
 import { buildIndex, type SymbolIndex } from '../lib/annotate';
 import { unpackNames, type NamesJson, type PackedNames } from '../lib/names';
 

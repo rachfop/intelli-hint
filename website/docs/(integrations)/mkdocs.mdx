@@ -1,19 +1,19 @@
 ---
 title: Set up MkDocs
-description: Add doc-intelli-hint hovers to an MkDocs site with mkdocstrings.
+description: Add intelli-hint hovers to an MkDocs site with mkdocstrings.
 sidebar:
   label: MkDocs
 ---
 
 :::tip
-To have an LLM add doc-intelli-hint for you, paste the [Get started](/get-started)
+To have an LLM add intelli-hint for you, paste the [Get started](/get-started)
 prompt into it. This page covers the manual steps.
 :::
 
 On MkDocs with [mkdocstrings](https://mkdocstrings.github.io/), the symbol
 data comes from the site itself. mkdocstrings writes `objects.inv`, an
 inventory of every documented object with its kind and anchor. The
-`doc-intelli-hint build` command reads it, takes signatures, docstring summaries,
+`intelli-hint build` command reads it, takes signatures, docstring summaries,
 and base classes from the API pages, and writes the data files with the
 hover script beside them.
 
@@ -23,7 +23,7 @@ Load the script, and have Pygments mark each code block's language:
 
 ```yaml
 extra_javascript:
-  - path: doc-intelli-hint/doc-intelli-hint.js
+  - path: intelli-hint/intelli-hint.js
     defer: true
 
 markdown_extensions:
@@ -37,15 +37,15 @@ it, MkDocs code blocks carry no language marker and stay unannotated.
 
 ## Build the data
 
-Run `doc-intelli-hint build` on the site output after each MkDocs build:
+Run `intelli-hint build` on the site output after each MkDocs build:
 
 ```bash
 mkdocs build
-npx doc-intelli-hint build site
+npx intelli-hint build site
 ```
 
-The command writes `names.json`, `info.json`, and `doc-intelli-hint.js` to
-`site/doc-intelli-hint/`. The script finds its data next to itself, so it needs no
+The command writes `names.json`, `info.json`, and `intelli-hint.js` to
+`site/intelli-hint/`. The script finds its data next to itself, so it needs no
 options. Reference links in the data are relative, so the output works
 under any deploy path.
 
@@ -71,8 +71,8 @@ with zipfile.ZipFile(bundle) as archive:
 ```
 
 `mkdocs serve` builds without the data. Run
-`npx doc-intelli-hint build site --out docs/doc-intelli-hint` once to put the files in
-the docs directory, which `mkdocs serve` copies to `doc-intelli-hint/` on every
+`npx intelli-hint build site --out docs/intelli-hint` once to put the files in
+the docs directory, which `mkdocs serve` copies to `intelli-hint/` on every
 rebuild. The command writes reference links for that served location; pass
 [`--served-at`](/api-reference#cli) when the folder is served somewhere
 else.

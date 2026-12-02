@@ -386,7 +386,7 @@ const rehype = require('../lib/rehype');
 function tempDataFile(payload) {
   const file = path.join(
     os.tmpdir(),
-    `doc-intelli-hint-test-${Date.now()}-${Math.random().toString(36).slice(2)}.json`,
+    `intelli-hint-test-${Date.now()}-${Math.random().toString(36).slice(2)}.json`,
   );
   fs.writeFileSync(file, JSON.stringify(payload));
   return file;
@@ -403,8 +403,8 @@ function text(value) {
 function collectApiIds(tree) {
   const found = [];
   const walk = (node) => {
-    if (node.properties && node.properties.dataDocIntelliHintId) {
-      found.push(`${plainText(node)}=>${node.properties.dataDocIntelliHintId}`);
+    if (node.properties && node.properties.dataIntelliHintId) {
+      found.push(`${plainText(node)}=>${node.properties.dataIntelliHintId}`);
     }
     (node.children || []).forEach(walk);
   };
@@ -605,9 +605,9 @@ check('options warn on an unknown name and accept Docusaurus id', () => {
 check('rehype resolves a relative dataFile against the site directory', () => {
   const siteDir = tempSite();
   fs.writeFileSync(path.join(siteDir, 'docusaurus.config.js'), 'module.exports = {};');
-  fs.mkdirSync(path.join(siteDir, 'static', 'doc-intelli-hint'), { recursive: true });
+  fs.mkdirSync(path.join(siteDir, 'static', 'intelli-hint'), { recursive: true });
   fs.writeFileSync(
-    path.join(siteDir, 'static', 'doc-intelli-hint', 'names.json'),
+    path.join(siteDir, 'static', 'intelli-hint', 'names.json'),
     JSON.stringify({ ids: IDS }),
   );
   fs.mkdirSync(path.join(siteDir, 'docs'));
@@ -623,13 +623,13 @@ check('rehype resolves a relative dataFile against the site directory', () => {
 const docusaurus = require('../lib/docusaurus');
 
 function tempSite() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'doc-intelli-hint-site-'));
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'intelli-hint-site-'));
 }
 
 check('validateOptions fills every default', () => {
   assert.deepStrictEqual(docusaurus.validateOptions({ options: undefined }), {
-    dataFile: 'static/doc-intelli-hint/names.json',
-    infoUrl: '/doc-intelli-hint/info.json',
+    dataFile: 'static/intelli-hint/names.json',
+    infoUrl: '/intelli-hint/info.json',
     preferPrefixes: [],
     languages: ['python'],
     exclude: [],
@@ -643,9 +643,9 @@ check('validateOptions rejects malformed options', () => {
 
 check('plugin packs the index and prefixes baseUrl onto infoUrl', () => {
   const siteDir = tempSite();
-  fs.mkdirSync(path.join(siteDir, 'static', 'doc-intelli-hint'), { recursive: true });
+  fs.mkdirSync(path.join(siteDir, 'static', 'intelli-hint'), { recursive: true });
   fs.writeFileSync(
-    path.join(siteDir, 'static', 'doc-intelli-hint', 'names.json'),
+    path.join(siteDir, 'static', 'intelli-hint', 'names.json'),
     JSON.stringify({ version: '7', ids: IDS, bases: BASES }),
   );
   const options = docusaurus.validateOptions({ options: {} });
@@ -655,18 +655,18 @@ check('plugin packs the index and prefixes baseUrl onto infoUrl', () => {
     path.join(__dirname, '..', 'lib', 'docusaurus', 'theme'),
   );
   const { alias } = instance.configureWebpack().resolve;
-  const packed = JSON.parse(fs.readFileSync(alias['doc-intelli-hint/data$'], 'utf8'));
+  const packed = JSON.parse(fs.readFileSync(alias['intelli-hint/data$'], 'utf8'));
   assert.deepStrictEqual(unpackNames(packed).ids.sort(), [...IDS].sort());
   assert.strictEqual(packed.version, '7');
-  const config = JSON.parse(fs.readFileSync(alias['doc-intelli-hint/config$'], 'utf8'));
-  assert.strictEqual(config.infoUrl, '/docs/doc-intelli-hint/info.json');
+  const config = JSON.parse(fs.readFileSync(alias['intelli-hint/config$'], 'utf8'));
+  assert.strictEqual(config.infoUrl, '/docs/intelli-hint/info.json');
 });
 
 check('plugin with a missing index packs an empty one', () => {
   const siteDir = tempSite();
   const instance = docusaurus.default({ siteDir, baseUrl: '/' }, { dataFile: 'nope.json' });
   const packed = JSON.parse(
-    fs.readFileSync(instance.configureWebpack().resolve.alias['doc-intelli-hint/data$'], 'utf8'),
+    fs.readFileSync(instance.configureWebpack().resolve.alias['intelli-hint/data$'], 'utf8'),
   );
   assert.deepStrictEqual(packed.tree, {});
 });
@@ -674,27 +674,27 @@ check('plugin with a missing index packs an empty one', () => {
 // --- astro integration ------------------------------------------------------
 
 check('astro passes base-prefixed URLs and exclude to the browser config', () => {
-  const docIntelliHint = require('../lib/astro');
+  const intelliHint = require('../lib/astro');
   let plugin;
   const scripts = [];
-  docIntelliHint({ exclude: ['/api/rust/'] }).hooks['astro:config:setup']({
+  intelliHint({ exclude: ['/api/rust/'] }).hooks['astro:config:setup']({
     config: { base: '/docs/' },
     injectScript: (stage, content) => scripts.push(`${stage}: ${content}`),
     updateConfig: ({ vite }) => {
       plugin = vite.plugins[0];
     },
   });
-  const source = plugin.load(plugin.resolveId('virtual:doc-intelli-hint/config'));
+  const source = plugin.load(plugin.resolveId('virtual:intelli-hint/config'));
   const config = JSON.parse(source.replace(/^export default /, ''));
   assert.deepStrictEqual(config, {
-    namesUrl: '/docs/doc-intelli-hint/names.json',
-    infoUrl: '/docs/doc-intelli-hint/info.json',
+    namesUrl: '/docs/intelli-hint/names.json',
+    infoUrl: '/docs/intelli-hint/info.json',
     preferPrefixes: [],
     languages: ['python'],
     exclude: ['/docs/api/rust/'],
   });
-  assert.deepStrictEqual(scripts, ["page: import 'doc-intelli-hint/astro-client';"]);
-  assert.throws(() => docIntelliHint({ exclude: '/api/' }), /exclude/);
+  assert.deepStrictEqual(scripts, ["page: import 'intelli-hint/astro-client';"]);
+  assert.throws(() => intelliHint({ exclude: '/api/' }), /exclude/);
 });
 
 // --- shared helpers ---------------------------------------------------------
@@ -712,20 +712,14 @@ check('packed names round-trip', () => {
 });
 
 check('withBase resolves root-relative URLs under the base path', () => {
-  assert.strictEqual(
-    withBase('/doc-intelli-hint/info.json', '/docs/'),
-    '/docs/doc-intelli-hint/info.json',
-  );
+  assert.strictEqual(withBase('/intelli-hint/info.json', '/docs/'), '/docs/intelli-hint/info.json');
   // A path that merely starts like the base is still inside the site.
   assert.strictEqual(
-    withBase('/doc-intelli-hint/names.json', '/doc-intelli-hint'),
-    '/doc-intelli-hint/doc-intelli-hint/names.json',
+    withBase('/intelli-hint/names.json', '/intelli-hint'),
+    '/intelli-hint/intelli-hint/names.json',
   );
-  assert.strictEqual(withBase('/doc-intelli-hint/info.json', '/'), '/doc-intelli-hint/info.json');
-  assert.strictEqual(
-    withBase('doc-intelli-hint/info.json', '/docs/'),
-    'doc-intelli-hint/info.json',
-  );
+  assert.strictEqual(withBase('/intelli-hint/info.json', '/'), '/intelli-hint/info.json');
+  assert.strictEqual(withBase('intelli-hint/info.json', '/docs/'), 'intelli-hint/info.json');
   assert.strictEqual(
     withBase('https://cdn.example/x.json', '/docs/'),
     'https://cdn.example/x.json',
@@ -852,7 +846,7 @@ check('extracts mkdocstrings signature, summary, and bases', () => {
   });
 });
 
-check('doc-intelli-hint build writes data and script beside each other', () => {
+check('intelli-hint build writes data and script beside each other', () => {
   const site = tempSite();
   fs.mkdirSync(path.join(site, '_static'));
   fs.writeFileSync(path.join(site, 'objects.inv'), inventory(INVENTORY_LINES));
@@ -864,7 +858,7 @@ check('doc-intelli-hint build writes data and script beside each other', () => {
       stdio: 'pipe',
     },
   );
-  const out = path.join(site, '_static', 'doc-intelli-hint');
+  const out = path.join(site, '_static', 'intelli-hint');
   const names = JSON.parse(fs.readFileSync(path.join(out, 'names.json'), 'utf8'));
   const info = JSON.parse(fs.readFileSync(path.join(out, 'info.json'), 'utf8'));
   assert.strictEqual(names.ids.length, 4);
@@ -876,18 +870,18 @@ check('doc-intelli-hint build writes data and script beside each other', () => {
     '../../driver.html#toy.driver.Accelerator',
   );
   assert.strictEqual(info['toy.driver.Accelerator'].kind, 'class');
-  assert.ok(fs.existsSync(path.join(out, 'doc-intelli-hint.js')));
+  assert.ok(fs.existsSync(path.join(out, 'intelli-hint.js')));
 });
 
-check('doc-intelli-hint build links from where --out is served', () => {
+check('intelli-hint build links from where --out is served', () => {
   const site = tempSite();
   fs.writeFileSync(path.join(site, 'objects.inv'), inventory(INVENTORY_LINES));
-  const docsOut = path.join(tempSite(), 'docs', 'doc-intelli-hint');
+  const docsOut = path.join(tempSite(), 'docs', 'intelli-hint');
   execFileSync(process.execPath, [CLI, 'build', site, '--out', docsOut, '--no-assets'], {
     stdio: 'pipe',
   });
   const info = JSON.parse(fs.readFileSync(path.join(docsOut, 'info.json'), 'utf8'));
-  // Served at <root>/doc-intelli-hint/, one level below the root.
+  // Served at <root>/intelli-hint/, one level below the root.
   assert.strictEqual(info['toy.driver.Device'].url, '../driver.html#toy.driver.Device');
   execFileSync(
     process.execPath,
@@ -898,14 +892,14 @@ check('doc-intelli-hint build links from where --out is served', () => {
   assert.strictEqual(info2['toy.driver.Device'].url, '../../driver.html#toy.driver.Device');
 });
 
-check('doc-intelli-hint build version changes when a docstring does', () => {
+check('intelli-hint build version changes when a docstring does', () => {
   const site = tempSite();
   fs.mkdirSync(path.join(site, '_static'));
   fs.writeFileSync(path.join(site, 'objects.inv'), inventory(INVENTORY_LINES));
   const version = () => {
     execFileSync(process.execPath, [CLI, 'build', site, '--no-assets'], { stdio: 'pipe' });
     return JSON.parse(
-      fs.readFileSync(path.join(site, '_static', 'doc-intelli-hint', 'names.json'), 'utf8'),
+      fs.readFileSync(path.join(site, '_static', 'intelli-hint', 'names.json'), 'utf8'),
     ).version;
   };
   fs.writeFileSync(path.join(site, 'driver.html'), SPHINX_PAGE);
@@ -914,13 +908,13 @@ check('doc-intelli-hint build version changes when a docstring does', () => {
   assert.notStrictEqual(version(), before);
 });
 
-check('doc-intelli-hint build survives malformed escapes in links', () => {
+check('intelli-hint build survives malformed escapes in links', () => {
   const out = new Map();
   extractPage(SPHINX_PAGE.replace('href="#toy.driver.Device"', 'href="#bad%zz"'), TOY_IDS, out);
   assert.deepStrictEqual(out.get('toy.driver.Accelerator').bases, []);
 });
 
-check('doc-intelli-hint build fails clearly without an inventory', () => {
+check('intelli-hint build fails clearly without an inventory', () => {
   const site = tempSite();
   assert.throws(
     () =>
@@ -943,15 +937,15 @@ function runCli(args) {
   return { status, stdout, stderr };
 }
 
-/** Assert a CLI run exits 1 with a `doc-intelli-hint:` message and no stack trace. */
+/** Assert a CLI run exits 1 with a `intelli-hint:` message and no stack trace. */
 function assertCliError(run, pattern) {
   assert.strictEqual(run.status, 1, run.stderr);
-  assert.match(run.stderr, /^doc-intelli-hint: /);
+  assert.match(run.stderr, /^intelli-hint: /);
   assert.match(run.stderr, pattern);
   assert.doesNotMatch(run.stderr, /\n\s+at /);
 }
 
-check('doc-intelli-hint build fails clearly on a corrupt or foreign inventory', () => {
+check('intelli-hint build fails clearly on a corrupt or foreign inventory', () => {
   const site = tempSite();
   fs.writeFileSync(path.join(site, 'objects.inv'), 'not an inventory\n');
   assertCliError(runCli(['build', site]), /not a Sphinx inventory: the four header lines/);
@@ -965,14 +959,14 @@ check('doc-intelli-hint build fails clearly on a corrupt or foreign inventory', 
   assertCliError(runCli(['build', site, '--inventory', site]), /is not a file/);
 });
 
-check('doc-intelli-hint build fails clearly when <site-dir> is not a directory', () => {
+check('intelli-hint build fails clearly when <site-dir> is not a directory', () => {
   const site = tempSite();
   fs.writeFileSync(path.join(site, 'objects.inv'), inventory(INVENTORY_LINES));
   assertCliError(runCli(['build', path.join(site, 'objects.inv')]), /is not a directory/);
   assertCliError(runCli(['build', path.join(site, 'missing')]), /no site directory at/);
 });
 
-check('doc-intelli-hint build rejects an option with no value', () => {
+check('intelli-hint build rejects an option with no value', () => {
   const site = tempSite();
   fs.writeFileSync(path.join(site, 'objects.inv'), inventory(INVENTORY_LINES));
   for (const option of ['--out', '--served-at', '--inventory']) {
@@ -982,10 +976,10 @@ check('doc-intelli-hint build rejects an option with no value', () => {
       new RegExp(`${option} needs a value, got the option --no-assets`),
     );
   }
-  assert.ok(!fs.existsSync(path.join(site, 'doc-intelli-hint')));
+  assert.ok(!fs.existsSync(path.join(site, 'intelli-hint')));
 });
 
-check('doc-intelli-hint prints help and version on any command', () => {
+check('intelli-hint prints help and version on any command', () => {
   const { version } = require('../package.json');
   for (const args of [
     ['-h'],
@@ -996,7 +990,7 @@ check('doc-intelli-hint prints help and version on any command', () => {
   ]) {
     const run = runCli(args);
     assert.strictEqual(run.status, 0, `${args.join(' ')}: ${run.stderr}`);
-    assert.match(run.stdout, /^Usage:\n {2}doc-intelli-hint build <site-dir>/);
+    assert.match(run.stdout, /^Usage:\n {2}intelli-hint build <site-dir>/);
   }
   for (const args of [['-v'], ['--version'], ['build', '--version'], ['assets', '-v']]) {
     const run = runCli(args);
@@ -1005,10 +999,10 @@ check('doc-intelli-hint prints help and version on any command', () => {
   }
 });
 
-check('doc-intelli-hint build resolves .. in --served-at and rejects paths above the root', () => {
+check('intelli-hint build resolves .. in --served-at and rejects paths above the root', () => {
   const site = tempSite();
   fs.writeFileSync(path.join(site, 'objects.inv'), inventory(INVENTORY_LINES));
-  const out = path.join(tempSite(), 'doc-intelli-hint');
+  const out = path.join(tempSite(), 'intelli-hint');
   const url = (servedAt) => {
     execFileSync(
       process.execPath,

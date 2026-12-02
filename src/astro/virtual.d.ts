@@ -1,6 +1,6 @@
-declare module 'virtual:doc-intelli-hint/config' {
-  import type { DocIntelliHintClientConfig } from '../browser/init';
-  const config: DocIntelliHintClientConfig;
+declare module 'virtual:intelli-hint/config' {
+  import type { IntelliHintClientConfig } from '../browser/init';
+  const config: IntelliHintClientConfig;
   export default config;
 }
 

@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
- * The doc-intelli-hint CLI.
+ * The intelli-hint CLI.
  *
- *   doc-intelli-hint build <site-dir> [--out <dir>] [--served-at <path>] [--inventory <file>] [--no-assets]
- *   doc-intelli-hint assets <dir>
- *   doc-intelli-hint --help | --version
+ *   intelli-hint build <site-dir> [--out <dir>] [--served-at <path>] [--inventory <file>] [--no-assets]
+ *   intelli-hint assets <dir>
+ *   intelli-hint --help | --version
  *
  * `build` turns a built Sphinx or MkDocs (mkdocstrings) site into hover
  * data: ids, kinds, and reference links from the site's `objects.inv`;
@@ -30,35 +30,35 @@ import { extractPage, type ExtractedSymbol } from './extract';
 import { kindForRole, readInventory } from './inventory';
 
 const USAGE = `Usage:
-  doc-intelli-hint build <site-dir> [--out <dir>] [--served-at <path>] [--inventory <file>] [--no-assets]
-  doc-intelli-hint assets <dir>
-  doc-intelli-hint --help | --version
+  intelli-hint build <site-dir> [--out <dir>] [--served-at <path>] [--inventory <file>] [--no-assets]
+  intelli-hint assets <dir>
+  intelli-hint --help | --version
 
-build   Write names.json, info.json, and doc-intelli-hint.js for a built Sphinx or
+build   Write names.json, info.json, and intelli-hint.js for a built Sphinx or
         MkDocs (mkdocstrings) site, from its objects.inv and API pages.
-        --out        Output directory. Default: <site-dir>/_static/doc-intelli-hint
-                     when _static exists (Sphinx), else <site-dir>/doc-intelli-hint.
+        --out        Output directory. Default: <site-dir>/_static/intelli-hint
+                     when _static exists (Sphinx), else <site-dir>/intelli-hint.
         --served-at  Where the output is served, relative to the site root.
                      Default: --out's path inside <site-dir>, or its folder
                      name when --out is outside the site (a docs folder the
-                     generator copies to the root, like docs/doc-intelli-hint).
+                     generator copies to the root, like docs/intelli-hint).
         --inventory  The objects.inv to read. Default: <site-dir>/objects.inv.
-        --no-assets  Skip copying doc-intelli-hint.js.
-assets  Copy doc-intelli-hint.js into <dir>.
+        --no-assets  Skip copying intelli-hint.js.
+assets  Copy intelli-hint.js into <dir>.
 
 -h, --help     Print this help. Works after a command too.
--v, --version  Print the doc-intelli-hint version.`;
+-v, --version  Print the intelli-hint version.`;
 
 /** Paths from lib/cli/, where the compiled CLI runs. */
-const SCRIPT = path.join(__dirname, '..', 'browser', 'doc-intelli-hint.js');
+const SCRIPT = path.join(__dirname, '..', 'browser', 'intelli-hint.js');
 const PACKAGE_JSON = path.join(__dirname, '..', '..', 'package.json');
 
 /**
- * Print `doc-intelli-hint: <message>` and exit 1. Usage errors append the usage
+ * Print `intelli-hint: <message>` and exit 1. Usage errors append the usage
  * text; errors about a file or directory pass `usage: false`.
  */
 function fail(message: string, { usage = true } = {}): never {
-  console.error(`doc-intelli-hint: ${message}${usage ? `\n\n${USAGE}` : ''}`);
+  console.error(`intelli-hint: ${message}${usage ? `\n\n${USAGE}` : ''}`);
   process.exit(1);
 }
 
@@ -103,10 +103,9 @@ function* htmlFiles(dir: string, root = true): Generator<string> {
 }
 
 function copyScript(outDir: string): void {
-  if (!existsSync(SCRIPT))
-    fail(`standalone script missing at ${SCRIPT}; reinstall doc-intelli-hint`);
+  if (!existsSync(SCRIPT)) fail(`standalone script missing at ${SCRIPT}; reinstall intelli-hint`);
   mkdirSync(outDir, { recursive: true });
-  copyFileSync(SCRIPT, path.join(outDir, 'doc-intelli-hint.js'));
+  copyFileSync(SCRIPT, path.join(outDir, 'intelli-hint.js'));
 }
 
 function build(args: string[]): void {
@@ -143,8 +142,8 @@ function build(args: string[]): void {
   outDir = path.resolve(
     outDir ??
       (existsSync(path.join(siteDir, '_static'))
-        ? path.join(siteDir, '_static', 'doc-intelli-hint')
-        : path.join(siteDir, 'doc-intelli-hint')),
+        ? path.join(siteDir, '_static', 'intelli-hint')
+        : path.join(siteDir, 'intelli-hint')),
   );
   inventoryPath = path.resolve(inventoryPath ?? path.join(siteDir, 'objects.inv'));
   if (!existsSync(inventoryPath)) {
@@ -206,7 +205,7 @@ function build(args: string[]): void {
   if (assets) copyScript(outDir);
   const shown = path.relative(process.cwd(), outDir);
   console.log(
-    `doc-intelli-hint: ${ids.size} symbols (${extracted.size} with signatures) -> ${shown && !shown.startsWith('..') ? shown : outDir}`,
+    `intelli-hint: ${ids.size} symbols (${extracted.size} with signatures) -> ${shown && !shown.startsWith('..') ? shown : outDir}`,
   );
 }
 
@@ -220,7 +219,7 @@ function assetsCommand(args: string[]): void {
   }
   if (!dir) fail('assets needs a directory');
   copyScript(path.resolve(dir));
-  console.log(`doc-intelli-hint: wrote ${path.join(dir, 'doc-intelli-hint.js')}`);
+  console.log(`intelli-hint: wrote ${path.join(dir, 'intelli-hint.js')}`);
 }
 
 function main(argv: string[]): void {

@@ -1,13 +1,13 @@
 /**
  * Mounts the shared browser hover runtime on a Docusaurus site. Code
- * blocks and prose mentions already carry `data-doc-intelli-hint-id` from the build
+ * blocks and prose mentions already carry `data-intelli-hint-id` from the build
  * (theme components and the rehype pass), so the runtime only attaches
  * its document-level listeners; nothing here re-renders.
  */
 import { useEffect, type ReactNode } from 'react';
 import { startHover } from '../browser/hover';
 import { getInfoVersion, siteConfig } from './site-data';
-import 'doc-intelli-hint/styles';
+import 'intelli-hint/styles';
 
 /**
  * Starts the hover runtime and loads its styles. The plugin's `Root`
@@ -17,7 +17,7 @@ import 'doc-intelli-hint/styles';
  * @param children What to render inside; the runtime renders nothing of
  *   its own.
  */
-export default function DocIntelliHintRuntime({ children }: { children?: ReactNode }): ReactNode {
+export default function IntelliHintRuntime({ children }: { children?: ReactNode }): ReactNode {
   useEffect(() => {
     startHover({ infoUrl: siteConfig().infoUrl, version: getInfoVersion() });
   }, []);

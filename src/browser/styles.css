@@ -1,5 +1,5 @@
 /**
- * Styles for doc-intelli-hint hovers (see browser/hover.ts).
+ * Styles for intelli-hint hovers (see browser/hover.ts).
  *
  * Hovering a mention highlights every instance of the same symbol on the
  * page and opens an IDE-style tooltip with the signature and docstring
@@ -39,7 +39,7 @@
  *   card. The `pre` selector holds for highlighted and unhighlighted
  *   blocks alike: Sphinx, MkDocs, Prism, and Shiki all wrap code in it.
  *
- * Colors come from the `--doc-intelli-hint-*` variables below, which default to
+ * Colors come from the `--intelli-hint-*` variables below, which default to
  * the host theme's own palette: Docusaurus (`--ifm-*`), MkDocs Material
  * (`--md-*`), Sphinx Furo (`--color-*`), Blume (`--blume-*`), then a light
  * fallback. They're set on body, where those themes define their light
@@ -48,15 +48,15 @@
  * rule overrides them wherever this stylesheet loads.
  */
 :where(body) {
-  --doc-intelli-hint-bg: var(
+  --intelli-hint-bg: var(
     --ifm-background-surface-color,
     var(--md-default-bg-color, var(--color-background-primary, var(--blume-background, #fff)))
   );
-  --doc-intelli-hint-fg: var(
+  --intelli-hint-fg: var(
     --ifm-font-color-base,
     var(--md-default-fg-color, var(--color-foreground-primary, var(--blume-foreground, #222)))
   );
-  --doc-intelli-hint-border: var(
+  --intelli-hint-border: var(
     --ifm-color-emphasis-300,
     var(--md-default-fg-color--lightest, var(--color-background-border, var(--blume-border, #bbb)))
   );
@@ -64,7 +64,7 @@
    * affordance promises interactivity, and a site's link color is the
    * palette readers already read as interactive. Brand primaries can be
    * near-black (MAX) while links carry the actual accent. */
-  --doc-intelli-hint-underline: var(
+  --intelli-hint-underline: var(
     --ifm-link-color,
     var(--md-typeset-a-color, var(--color-link, var(--blume-accent, #02a17e)))
   );
@@ -72,34 +72,34 @@
    * follows the theme into its dark palette. The neutral grey covers
    * browsers without `color-mix()`; the `@supports` block below upgrades
    * it to the theme color where it is available. */
-  --doc-intelli-hint-wash: rgba(128, 128, 128, 0.14);
-  --doc-intelli-hint-muted: var(
+  --intelli-hint-wash: rgba(128, 128, 128, 0.14);
+  --intelli-hint-muted: var(
     --ifm-color-emphasis-600,
     var(
       --md-default-fg-color--light,
       var(--color-foreground-muted, var(--blume-muted-foreground, #888))
     )
   );
-  --doc-intelli-hint-highlight: var(
+  --intelli-hint-highlight: var(
     --ifm-color-emphasis-200,
     var(
       --md-accent-fg-color--transparent,
       var(--color-highlighted-background, var(--blume-muted, #eee))
     )
   );
-  --doc-intelli-hint-code-bg: var(
+  --intelli-hint-code-bg: var(
     --ifm-color-emphasis-100,
     var(--md-code-bg-color, var(--color-code-background, var(--blume-code-background, #f5f5f5)))
   );
-  --doc-intelli-hint-accent: var(
+  --intelli-hint-accent: var(
     --ifm-color-primary,
     var(--md-accent-fg-color, var(--color-brand-primary, var(--blume-accent, #02a17e)))
   );
-  --doc-intelli-hint-link: var(
+  --intelli-hint-link: var(
     --ifm-link-color,
     var(--md-typeset-a-color, var(--color-link, var(--blume-accent, #02a17e)))
   );
-  --doc-intelli-hint-mono: var(
+  --intelli-hint-mono: var(
     --ifm-font-family-monospace,
     var(
       --md-code-font-family,
@@ -110,7 +110,7 @@
 
 @supports (background-color: color-mix(in srgb, red 10%, transparent)) {
   :where(body) {
-    --doc-intelli-hint-wash: color-mix(in srgb, var(--doc-intelli-hint-underline) 14%, transparent);
+    --intelli-hint-wash: color-mix(in srgb, var(--intelli-hint-underline) 14%, transparent);
   }
 }
 
@@ -123,19 +123,19 @@
    * scoped as `:root[data-theme=dark] .prose :where(pre.astro-code span)`,
    * which outranks a bare attribute selector. Without the flag the cue
    * vanishes inside every dark-mode code block on Astro and Blume sites.
-   * Sites recolor the cue through `--doc-intelli-hint-underline`.
+   * Sites recolor the cue through `--intelli-hint-underline`.
    *
    * The `:not()` keeps the rule off tokens inside `pre`, so a highlighter's
    * own token decoration (a deprecated token's strikethrough, say) survives
    * in code blocks at rest. */
-  [data-doc-intelli-hint-id]:not(pre [data-doc-intelli-hint-id]) {
+  [data-intelli-hint-id]:not(pre [data-intelli-hint-id]) {
     text-decoration-line: underline !important;
     text-decoration-style: dotted !important;
-    text-decoration-color: var(--doc-intelli-hint-underline) !important;
+    text-decoration-color: var(--intelli-hint-underline) !important;
     text-decoration-thickness: 1.5px !important;
     text-underline-offset: 0.15em;
     text-decoration-skip-ink: none;
-    background-color: var(--doc-intelli-hint-wash) !important;
+    background-color: var(--intelli-hint-wash) !important;
     border-radius: 3px;
     cursor: help;
   }
@@ -143,14 +143,14 @@
   /* Code blocks: the cue waits for the pointer to enter the block, or for
    * focus to land inside it. The tokens still read as source at rest, but
    * the cursor promises the hover. See the note at the top of this file. */
-  pre [data-doc-intelli-hint-id] {
+  pre [data-intelli-hint-id] {
     cursor: help;
   }
 
-  pre:hover [data-doc-intelli-hint-id],
-  pre:focus-within [data-doc-intelli-hint-id] {
+  pre:hover [data-intelli-hint-id],
+  pre:focus-within [data-intelli-hint-id] {
     text-decoration-line: underline !important;
-    background-color: var(--doc-intelli-hint-wash) !important;
+    background-color: var(--intelli-hint-wash) !important;
     border-radius: 3px;
   }
 }
@@ -159,33 +159,33 @@
  * ones with a keyboard attached (an iPad with a keyboard cover reports
  * `hover: none`), so the focused mention wears the full cue whatever the
  * hover capability. */
-[data-doc-intelli-hint-id]:focus-visible,
-a:focus-visible [data-doc-intelli-hint-id] {
+[data-intelli-hint-id]:focus-visible,
+a:focus-visible [data-intelli-hint-id] {
   text-decoration-line: underline !important;
   text-decoration-style: dotted !important;
-  text-decoration-color: var(--doc-intelli-hint-underline) !important;
+  text-decoration-color: var(--intelli-hint-underline) !important;
   text-decoration-thickness: 1.5px !important;
   text-underline-offset: 0.15em;
   text-decoration-skip-ink: none;
-  background-color: var(--doc-intelli-hint-wash) !important;
+  background-color: var(--intelli-hint-wash) !important;
   border-radius: 3px;
 }
 
 /* Every mention of the symbol the card describes. It paints over the
  * cue's wash, so it carries the same weight as the cue rules above and
  * wins on document order inside a code block. */
-[data-doc-intelli-hint-id].doc-intelli-hint-hl,
-pre [data-doc-intelli-hint-id].doc-intelli-hint-hl {
-  background-color: var(--doc-intelli-hint-highlight) !important;
+[data-intelli-hint-id].intelli-hint-hl,
+pre [data-intelli-hint-id].intelli-hint-hl {
+  background-color: var(--intelli-hint-highlight) !important;
   border-radius: 3px;
 }
 
-.doc-intelli-hint-tooltip {
+.intelli-hint-tooltip {
   position: fixed;
   z-index: 1000;
-  background: var(--doc-intelli-hint-bg);
-  color: var(--doc-intelli-hint-fg);
-  border: 1px solid var(--doc-intelli-hint-border);
+  background: var(--intelli-hint-bg);
+  color: var(--intelli-hint-fg);
+  border: 1px solid var(--intelli-hint-border);
   border-radius: 8px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
   padding: 0.75rem 0.9rem;
@@ -194,10 +194,10 @@ pre [data-doc-intelli-hint-id].doc-intelli-hint-hl {
    * the runtime measures the resulting (clamped) height before positioning. */
   max-height: calc(100vh - 16px);
   overflow-y: auto;
-  animation: doc-intelli-hint-in 100ms cubic-bezier(0, 0, 0.2, 1);
+  animation: intelli-hint-in 100ms cubic-bezier(0, 0, 0.2, 1);
 }
 
-@keyframes doc-intelli-hint-in {
+@keyframes intelli-hint-in {
   from {
     opacity: 0;
     transform: translateY(2px);
@@ -209,32 +209,32 @@ pre [data-doc-intelli-hint-id].doc-intelli-hint-hl {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .doc-intelli-hint-tooltip {
+  .intelli-hint-tooltip {
     animation: none;
   }
 }
 
-.doc-intelli-hint-head {
+.intelli-hint-head {
   display: flex;
   align-items: center;
   gap: 0.5rem;
   margin-bottom: 0.4rem;
 }
 
-.doc-intelli-hint-kind {
+.intelli-hint-kind {
   flex-shrink: 0;
   font-size: 0.65rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--doc-intelli-hint-accent);
-  border: 1px solid var(--doc-intelli-hint-border);
+  color: var(--intelli-hint-accent);
+  border: 1px solid var(--intelli-hint-border);
   border-radius: 4px;
   padding: 0.05rem 0.3rem;
 }
 
-.doc-intelli-hint-name {
-  font-family: var(--doc-intelli-hint-mono);
+.intelli-hint-name {
+  font-family: var(--intelli-hint-mono);
   font-size: 0.85rem;
   word-break: break-all;
 }
@@ -244,43 +244,43 @@ pre [data-doc-intelli-hint-id].doc-intelli-hint-hl {
  * the name. The head row stays secondary to the signature block below,
  * and the muted path drops the "is this clickable?" ambiguity of a
  * uniformly emphasized dotted name. */
-.doc-intelli-hint-path {
-  color: var(--doc-intelli-hint-muted);
+.intelli-hint-path {
+  color: var(--intelli-hint-muted);
   font-size: 0.75rem;
 }
 
-.doc-intelli-hint-sig {
+.intelli-hint-sig {
   margin: 0 0 0.45rem;
   padding: 0.45rem 0.55rem;
-  background: var(--doc-intelli-hint-code-bg);
+  background: var(--intelli-hint-code-bg);
   border-radius: 6px;
-  border-left: 3px solid var(--doc-intelli-hint-accent);
+  border-left: 3px solid var(--intelli-hint-accent);
 }
 
-.doc-intelli-hint-sig code {
-  font-family: var(--doc-intelli-hint-mono);
+.intelli-hint-sig code {
+  font-family: var(--intelli-hint-mono);
   font-size: 0.8rem;
   line-height: 1.45;
   white-space: pre-wrap;
   word-break: break-word;
 }
 
-.doc-intelli-hint-doc {
-  color: var(--doc-intelli-hint-fg);
+.intelli-hint-doc {
+  color: var(--intelli-hint-fg);
   line-height: 1.45;
   margin-bottom: 0.45rem;
 }
 
-.doc-intelli-hint-link {
+.intelli-hint-link {
   font-size: 0.78rem;
-  color: var(--doc-intelli-hint-link);
+  color: var(--intelli-hint-link);
 }
 
 /* Nothing inside the card opens another card, so nothing inside it wears
  * the cue, even if a host script marks a name there. The cue rules flag
  * their paint `!important`, so this rule does too, and its id selector
  * outranks them. */
-#doc-intelli-hint-tooltip [data-doc-intelli-hint-id] {
+#intelli-hint-tooltip [data-intelli-hint-id] {
   text-decoration-line: none !important;
   background-color: transparent !important;
   cursor: auto;

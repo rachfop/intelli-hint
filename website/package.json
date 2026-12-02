@@ -1,5 +1,5 @@
 {
-  "name": "doc-intelli-hint-website",
+  "name": "intelli-hint-website",
   "private": true,
   "type": "module",
   "scripts": {
@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "blume": "^2.2.2",
-    "doc-intelli-hint": "file:.."
+    "intelli-hint": "file:.."
   },
   "devDependencies": {
     "playwright": "^1.64.0"

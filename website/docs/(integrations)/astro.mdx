@@ -1,16 +1,16 @@
 ---
 title: Set up Astro
-description: Add the doc-intelli-hint integration to an Astro site, Starlight included.
+description: Add the intelli-hint integration to an Astro site, Starlight included.
 sidebar:
   label: Astro
 ---
 
 :::tip
-To have an LLM add doc-intelli-hint for you, paste the [Get started](/get-started)
+To have an LLM add intelli-hint for you, paste the [Get started](/get-started)
 prompt into it. This page covers the manual steps.
 :::
 
-On Astro sites, Starlight included, doc-intelli-hint annotates in the browser. The integration injects one script on every page, which fetches the
+On Astro sites, Starlight included, intelli-hint annotates in the browser. The integration injects one script on every page, which fetches the
 names JSON, marks code blocks and prose mentions, and runs the tooltip. It
 reads the rendered HTML, so it works with any Markdown processor and behaves
 the same in dev and production.
@@ -18,39 +18,39 @@ the same in dev and production.
 ## Install
 
 ```bash
-npm install doc-intelli-hint
+npm install intelli-hint
 ```
 
 ## Add the data files
 
 Generate the [names JSON and info JSON](/index-files) and write both to
-`public/doc-intelli-hint/`. The integration fetches `/doc-intelli-hint/names.json` and
-`/doc-intelli-hint/info.json` by default, under the site's `base` path.
+`public/intelli-hint/`. The integration fetches `/intelli-hint/names.json` and
+`/intelli-hint/info.json` by default, under the site's `base` path.
 
 ## Add the integration
 
-Add `docIntelliHint()` to the integrations:
+Add `intelliHint()` to the integrations:
 
 ```ts
-import docIntelliHint from 'doc-intelli-hint/astro';
+import intelliHint from 'intelli-hint/astro';
 import { defineConfig } from 'astro/config';
 
 export default defineConfig({
-  integrations: [docIntelliHint()],
+  integrations: [intelliHint()],
 });
 ```
 
 To serve the data files from somewhere else, pass
-[`namesUrl` and `infoUrl`](/api-reference#docintellihintastrooptions). A
+[`namesUrl` and `infoUrl`](/api-reference#intellihintastrooptions). A
 root-relative URL resolves under the site's `base` path.
 
 To leave pages for another language or another API version unannotated,
 pass their route prefixes as
-[`exclude`](/api-reference#docintellihintastrooptions). Each prefix resolves under
+[`exclude`](/api-reference#intellihintastrooptions). Each prefix resolves under
 the site's `base` path:
 
 ```ts
-integrations: [docIntelliHint({ exclude: ['/api/rust/'] })],
+integrations: [intelliHint({ exclude: ['/api/rust/'] })],
 ```
 
 The integration re-annotates after Astro view transitions, so hovers keep
