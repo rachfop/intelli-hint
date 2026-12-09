@@ -12,9 +12,6 @@ and a link to its reference page. Every other mention of the symbol on the page
 highlights, so readers can scan an API without leaving the page. Keyboard focus
 opens the same tooltip, and Escape closes it.
 
-An annotated mention carries a dotted underline and a faint wash of the theme's
-link color, so you can tell it from a plain link, which navigates.
-
 Resolution reads the snippet's imports and assignments. After `import json`, the
 name `json.dumps` resolves to `json.dumps`. After `config = Path("app.toml")`,
 the attribute `config.name` resolves to `pathlib.PurePath.name`, because `Path`
