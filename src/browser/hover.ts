@@ -393,6 +393,12 @@ function onMouseOver(e: MouseEvent): void {
     // Back on the shown token: a pending timer armed for another symbol
     // must die, or its tooltip would pop while the pointer rests here.
     cancelPending();
+    // Every mention of a symbol carries the same id, so an equal id on a
+    // different element is another mention: re-anchor the card to it.
+    if (el !== shownEl) {
+      shownEl = el;
+      placeTooltip(el);
+    }
     return;
   }
   // Fresh target: restart the settle timer. If the pointer is really
