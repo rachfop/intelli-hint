@@ -514,7 +514,9 @@ for (const site of SITES) {
     p.evaluate(
       ([tipSel, anchorSel]) => {
         const tip = document.querySelector(tipSel)?.getBoundingClientRect();
-        const anchor = anchorSel ? document.querySelector(anchorSel)?.getBoundingClientRect() : null;
+        const anchor = anchorSel
+          ? document.querySelector(anchorSel)?.getBoundingClientRect()
+          : null;
         return {
           tip: tip && { top: tip.top, bottom: tip.bottom, left: tip.left, right: tip.right },
           anchor: anchor && { top: anchor.top, bottom: anchor.bottom, left: anchor.left },
