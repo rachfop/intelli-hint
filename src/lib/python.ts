@@ -14,6 +14,120 @@ export function isPythonLanguage(language: string | undefined): boolean {
   return !!language && /^(py3?|python3?|pycon|ipython3?)$/i.test(language);
 }
 
+/** Whether the quote at `i` is preceded by an f-string prefix (`f`, `rf`, `fr`). */
+function isFStringPrefix(line: string, i: number): boolean {
+  if (i === 0) return false;
+  const c1 = line.charCodeAt(i - 1) | 32;
+  if (c1 === 102 /* 'f' */) {
+    if (i === 1) return true;
+    const c2 = line.charCodeAt(i - 2) | 32;
+    if (c2 === 114 /* 'r' */) return i === 2 || !isAsciiIdent(line.charCodeAt(i - 3));
+    return !isAsciiIdent(line.charCodeAt(i - 2));
+  }
+  if (c1 === 114 /* 'r' */ && i >= 2 && (line.charCodeAt(i - 2) | 32) === 102 /* 'f' */) {
+    return i === 2 || !isAsciiIdent(line.charCodeAt(i - 3));
+  }
+  return false;
+}
+
+function isAsciiIdent(code: number): boolean {
+  return (
+    (code >= 97 && code <= 122) ||
+    (code >= 65 && code <= 90) ||
+    (code >= 48 && code <= 57) ||
+    code === 95
+  );
+}
+
+/** Index just past the string literal that starts at `start`. */
+function skipNestedString(line: string, start: number, quote: string): number {
+  if (line.startsWith(quote.repeat(3), start)) {
+    const end = line.indexOf(quote.repeat(3), start + 3);
+    return end === -1 ? line.length : end + 3;
+  }
+  let j = start + 1;
+  while (j < line.length) {
+    if (line[j] === '\\') {
+      j += 2;
+      continue;
+    }
+    if (line[j] === quote) return j + 1;
+    j++;
+  }
+  return line.length;
+}
+
+/**
+ * Push the masked regions of the f-string starting at `start` and return
+ * the index just past its closing quote. An interpolation is code, not
+ * string: its characters are left unmasked and a quote inside it starts a
+ * nested literal rather than ending the f-string (PEP 701). `{{`/`}}`
+ * stay literal. A triple-quoted f-string is handled by the caller as one
+ * region.
+ */
+function scanFString(
+  line: string,
+  start: number,
+  quote: string,
+  offset: number,
+  regions: Array<[number, number]>,
+): number {
+  let literalStart = start;
+  let depth = 0;
+  let j = start + 1;
+  while (j < line.length) {
+    const ch = line[j]!;
+    if (depth === 0) {
+      if (ch === '\\') {
+        j += 2;
+        continue;
+      }
+      if (ch === quote) {
+        if (j + 1 > literalStart) regions.push([offset + literalStart, offset + j + 1]);
+        return j + 1;
+      }
+      if (ch === '{') {
+        if (line[j + 1] === '{') {
+          j += 2;
+          continue;
+        }
+        if (j > literalStart) regions.push([offset + literalStart, offset + j]);
+        depth = 1;
+        j++;
+        continue;
+      }
+      j++;
+      continue;
+    }
+    if (ch === '{') {
+      depth++;
+      j++;
+      continue;
+    }
+    if (ch === '}') {
+      depth--;
+      j++;
+      if (depth === 0) literalStart = j;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      if (isFStringPrefix(line, j)) {
+        j = scanFString(line, j, ch, offset, regions);
+        continue;
+      }
+      // A literal nested in the interpolation is still a string: mask it,
+      // or its contents resolve as bare names.
+      const end = skipNestedString(line, j, ch);
+      if (end > j) regions.push([offset + j, offset + end]);
+      j = end;
+      continue;
+    }
+    j++;
+  }
+  if (line.length > literalStart) regions.push([offset + literalStart, offset + line.length]);
+  return line.length;
+}
+
 /**
  * Character offsets of comment and string regions in a snippet, as
  * [start, end) pairs. The build-time annotator skips comment and string
@@ -57,6 +171,10 @@ export function pythonSkipRegions(code: string): Array<[number, number]> {
           }
           regions.push([offset + i, offset + end + 3]);
           i = end + 3;
+          continue;
+        }
+        if (isFStringPrefix(line, i)) {
+          i = scanFString(line, i, ch, offset, regions);
           continue;
         }
         let j = i + 1;
