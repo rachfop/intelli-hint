@@ -31,6 +31,8 @@ const INFO_RETRY_MS = 10_000;
 let infoUrl = '';
 let infoVersion = '';
 let infoPromise: Promise<InfoJson> | undefined;
+/** The info JSON once a fetch has landed; the fetch stays memoized above. */
+let infoData: InfoJson | undefined;
 /** When the last info fetch failed, from Date.now(); 0 after a success. */
 let infoFailedAt = 0;
 let tooltip: HTMLDivElement | null = null;
@@ -59,7 +61,8 @@ export function fetchInfoJson(): Promise<InfoJson> {
         throw new Error('intelli-hint: info JSON is not an object');
       }
       infoFailedAt = 0;
-      return data as InfoJson;
+      infoData = data as InfoJson;
+      return infoData;
     })
     .catch((err) => {
       // A transient failure (dev server restart, deploy skew) must not
@@ -70,6 +73,12 @@ export function fetchInfoJson(): Promise<InfoJson> {
       throw err;
     });
   return infoPromise;
+}
+
+/** The info JSON once a fetch has landed, for callers that render
+ * synchronously; undefined until then and after a failed fetch. */
+export function loadedInfoJson(): InfoJson | undefined {
+  return infoData;
 }
 
 /** A string field of an info entry, or undefined when the entry holds
