@@ -1,33 +1,26 @@
 # intelli-hint
 
-In an editor, hovering a symbol shows its signature and documentation, which the
-language server provides through the Language Server Protocol (LSP).
-intelli-hint brings that hover to your API docs. Any mention of a documented
-symbol, in prose, inline code, a code block, or a link, opens a tooltip with the
-symbol's kind, full name, signature, docstring summary, and a link to its
-reference page, and every other mention of the symbol on the page lights up.
-Readers can scan an API without leaving the page they're on. Keyboard focus
+intelli-hint adds IDE-style hover tooltips to API documentation. Hover a
+mention of a documented symbol, in prose, inline code, or a code block, and a
+tooltip shows the symbol's kind, full name, signature, docstring summary, and a
+link to its reference page. Every other mention of the symbol on the page
+highlights, so readers can scan an API without leaving the page. Keyboard focus
 opens the same tooltip, and Escape closes it.
 
-A mention that opens a tooltip carries the same cue everywhere: a dotted
-underline, a faint wash of the theme's link color behind the token, and a help
-cursor. The wash separates a mention from a plain link, which navigates. Prose
-and inline code show the cue at rest. Inside a code block it appears when the
-pointer enters the block, so the sample reads as the source you'd paste into an
-editor until you look closely.
-
-intelli-hint works with Docusaurus, Astro and Blume, Sphinx, MkDocs, and any
-other static site generator.
+An annotated mention carries a dotted underline and a faint wash of the theme's
+link color, so it reads differently from a plain link.
 
 Resolution is snippet-aware. After `import json`, the name `json.dumps` resolves
-to `json.dumps`. After `config = Path("app.toml")` with `from pathlib import
-Path`, the attribute `config.name` resolves to `pathlib.PurePath.name`: `Path`
-doesn't define `name` itself, so intelli-hint follows its documented base class,
-`PurePath`.
+to `json.dumps`. After `config = Path("app.toml")`, the attribute `config.name`
+resolves to `pathlib.PurePath.name`, because `Path` does not define `name` and
+intelli-hint follows its documented base class.
 
-Hovers read a names JSON listing the symbols, and an info JSON with signatures
-and doc summaries that the browser fetches on first hover. On Sphinx and MkDocs,
-`intelli-hint build` writes both from the built site.
+intelli-hint works with Docusaurus, Astro and Blume, Sphinx, MkDocs, and any
+other static site generator. Hovers read a names JSON and an info JSON that the
+browser fetches on first hover. On Sphinx and MkDocs, the `intelli-hint` CLI
+writes both files from the built site. The
+[docs site](https://rachfop.github.io/intelli-hint/) has a setup page for each
+generator and a full explanation of how resolution and the hover cue work.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="media/hover-dark.png">
