@@ -206,7 +206,7 @@
   },
   "annotateLines": {
     "kind": "function",
-    "sig": "annotateLines(line: PrismToken[], code: string, language: string | undefined, index: SymbolIndex, languages?: string[]): PrismToken[]",
+    "sig": "annotateLines(line: PrismToken[], code: string, language: string | undefined, index: SymbolIndex, languages?: string[], lineIndex?: number): PrismToken[]",
     "doc": "Annotate one prism-rendered line of tokens: each identifier piece gets apiId when it resolves against the index, so dumps in json.dumps() resolves to json.dumps once import json is seen, and name in config.name resolves to the inherited pathlib.PurePath.name once config = Path(\"app.toml\") is. Returns a new array; never mutates the input.",
     "url": "../api-reference#annotatelines"
   },
