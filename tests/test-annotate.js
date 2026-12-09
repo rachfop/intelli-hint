@@ -72,6 +72,20 @@ check('alias resolves dotted member chain', () => {
   );
 });
 
+check('alias resolves a member the class inherits', () => {
+  // Path documents no `name`; its base PurePath does.
+  assert.strictEqual(
+    resolveApiName('Path.name', { Path: 'pathlib.Path' }, makeIndex()),
+    'pathlib.PurePath.name',
+  );
+  // A deeper chain through an unknown intermediate stays cold rather than
+  // resolving the trailing segment against the alias's own members.
+  assert.strictEqual(
+    resolveApiName('Path.unknown.name', { Path: 'pathlib.Path' }, makeIndex()),
+    undefined,
+  );
+});
+
 check('globally unique short name resolves', () => {
   assert.strictEqual(resolveApiName('OrderedDict', {}, makeIndex()), 'collections.OrderedDict');
 });
