@@ -8,6 +8,19 @@
  * works on prose mentions and code blocks alike whether the ids were
  * stamped at build time (Docusaurus) or in the browser (every other site).
  */
+import {
+  clearDescribedBy,
+  configureInfo,
+  destroyTooltip,
+  entryFor,
+  fetchInfoJson,
+  hasTooltip,
+  inTooltip,
+  placeTooltip,
+  renderTooltip,
+  tooltipLink,
+  type InfoJson,
+} from './tooltip';
 
 export interface HoverConfig {
   /** Absolute or page-relative URL of the info JSON. */
@@ -16,25 +29,6 @@ export interface HoverConfig {
   version?: string;
 }
 
-interface InfoEntry {
-  /** Free-form label shown as a badge, e.g. "class" or "method". */
-  kind: string;
-  /** Signature shown in the tooltip's pre block. */
-  sig?: string;
-  /** Docstring summary line shown under the signature. */
-  doc?: string;
-  /** Link to the symbol's reference page, relative to the info JSON. */
-  url?: string;
-}
-
-type InfoJson = Record<string, InfoEntry>;
-
-const TOOLTIP_ID = 'intelli-hint-tooltip';
-const TOOLTIP_MAX_WIDTH = 560;
-/** Viewport margin kept clear around the tooltip, in px. */
-const TOOLTIP_MARGIN_PX = 8;
-/** Height assumed before the first measure; corrected before first paint. */
-const TOOLTIP_ESTIMATED_HEIGHT = 240;
 /** Tooltip delay: show after the pointer rests this long on a symbol. */
 const HOVER_DELAY_MS = 150;
 /** Pointer movement beyond this resets the delay (cursor "passing through"). */
@@ -51,75 +45,6 @@ const HIDE_GRACE_MS = 300;
  * outruns the grace period.
  */
 const INFO_GRACE_MS = 600;
-/**
- * After a failed info fetch, hovers render the bare card without asking
- * the server again for this long; the first hover after it retries.
- */
-const INFO_RETRY_MS = 10_000;
-
-let infoUrl = '';
-let infoVersion = '';
-let infoPromise: Promise<InfoJson> | undefined;
-let infoCache: InfoJson | undefined;
-/** When the last info fetch failed, from Date.now(); 0 after a success. */
-let infoFailedAt = 0;
-
-/** The info JSON's absolute URL: entry urls resolve against it. */
-function infoHref(): string {
-  const url = new URL(infoUrl, document.baseURI);
-  if (infoVersion) url.searchParams.set('v', infoVersion);
-  return url.href;
-}
-
-function fetchInfoJson(): Promise<InfoJson> {
-  if (!infoPromise && infoFailedAt && Date.now() - infoFailedAt < INFO_RETRY_MS) {
-    return Promise.reject(new Error('intelli-hint: info JSON unavailable'));
-  }
-  infoPromise ??= fetch(infoHref())
-    .then(async (resp) => {
-      if (!resp.ok) throw new Error(`intelli-hint: HTTP ${resp.status}`);
-      const data: unknown = await resp.json();
-      if (typeof data !== 'object' || data === null || Array.isArray(data)) {
-        throw new Error('intelli-hint: info JSON is not an object');
-      }
-      infoFailedAt = 0;
-      return data as InfoJson;
-    })
-    .catch((err) => {
-      // A transient failure (dev server restart, deploy skew) must not
-      // poison every later hover: the first hover after INFO_RETRY_MS
-      // fetches again.
-      infoPromise = undefined;
-      infoFailedAt = Date.now();
-      throw err;
-    });
-  return infoPromise;
-}
-
-/** A string field of an info entry, or undefined when the entry holds
- * anything else there. */
-function textField(entry: Record<string, unknown>, key: keyof InfoEntry): string | undefined {
-  const value = entry[key];
-  return typeof value === 'string' && value ? value : undefined;
-}
-
-/**
- * The entry the info JSON holds for `id`, with every field that isn't a
- * non-empty string dropped, or null when the JSON has no object of its
- * own under `id`. Inherited keys (`constructor`, `toString`) never match.
- */
-function entryFor(data: InfoJson, id: string): Partial<InfoEntry> | null {
-  if (!Object.prototype.hasOwnProperty.call(data, id)) return null;
-  const raw: unknown = data[id];
-  if (typeof raw !== 'object' || raw === null) return null;
-  const entry = raw as Record<string, unknown>;
-  return {
-    kind: textField(entry, 'kind'),
-    sig: textField(entry, 'sig'),
-    doc: textField(entry, 'doc'),
-    url: textField(entry, 'url'),
-  };
-}
 
 interface PendingShow {
   id: string;
@@ -131,6 +56,7 @@ interface PendingShow {
 
 let started = false;
 let hoverCapable = false;
+let infoCache: InfoJson | undefined;
 let pending: PendingShow | null = null;
 let shownId: string | null = null;
 let shownEl: Element | null = null;
@@ -139,140 +65,12 @@ let shownByFocus = false;
 /** The element whose keyboard focus opened the tooltip. */
 let focusOrigin: Element | null = null;
 let highlightEls: Element[] = [];
-let tooltip: HTMLDivElement | null = null;
 let hideTimer: ReturnType<typeof setTimeout> | undefined;
 let graceTimer: ReturnType<typeof setTimeout> | undefined;
 /** Watches the page while a tooltip is shown, for its anchor's removal. */
 let anchorObserver: MutationObserver | undefined;
 /** Set while the runtime moves focus itself; onFocusIn then opens nothing. */
 let quietFocus = false;
-
-function escapeHtml(text: string): string {
-  return text.replace(/[&<>"']/g, (c) => {
-    switch (c) {
-      case '&':
-        return '&amp;';
-      case '<':
-        return '&lt;';
-      case '>':
-        return '&gt;';
-      case '"':
-        return '&quot;';
-      default:
-        return '&#39;';
-    }
-  });
-}
-
-/** Entry urls that are relative paths resolve against the info JSON, so
- * one file serves every page depth; root-relative ones (`/api/...`) name a
- * path on this site, even when the info JSON is served from a CDN. Only
- * http(s) results are linked. */
-function entryHref(url: string): string | undefined {
-  try {
-    const base = url.startsWith('/') && !url.startsWith('//') ? document.baseURI : infoHref();
-    const href = new URL(url, base);
-    return href.protocol === 'http:' || href.protocol === 'https:' ? href.href : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-/**
- * Build (or rebuild) the tooltip for the shown symbol and place it against
- * the anchor token: no badge when the info is known-missing or carries no
- * kind, "Loading…" while undefined, and the reference link only when the
- * entry carries a url.
- *
- * No `role="tooltip"`: the card holds a focusable link, which a tooltip
- * may not. The element that opened it names it in `aria-describedby`.
- */
-function renderTooltip(
-  id: string,
-  info: Partial<InfoEntry> | null | undefined,
-  anchor: Element,
-): void {
-  tooltip ??= document.createElement('div');
-  const el = tooltip;
-  const badge = info?.kind
-    ? `<span class="intelli-hint-kind intelli-hint-kind-${escapeHtml(info.kind)}">${escapeHtml(info.kind)}</span>`
-    : '';
-  const href = info?.url ? entryHref(info.url) : undefined;
-  let body: string;
-  if (info === undefined) {
-    body = '<div class="intelli-hint-doc">Loading…</div>';
-  } else {
-    body =
-      (info?.sig
-        ? `<pre class="intelli-hint-sig"><code>${escapeHtml(info.sig)}</code></pre>`
-        : '') +
-      (info?.doc ? `<div class="intelli-hint-doc">${escapeHtml(info.doc)}</div>` : '') +
-      (href
-        ? `<a class="intelli-hint-link" href="${escapeHtml(href)}">View full reference →</a>`
-        : '');
-  }
-  el.id = TOOLTIP_ID;
-  el.className = 'intelli-hint-tooltip';
-  // The qualified id reads as a locator: muted path, emphasized leaf.
-  // Segments keep their real separators (a Python "path" is dotted), so
-  // the id stays accurate to copy, and the leaf alone carries weight.
-  const lastDot = id.lastIndexOf('.');
-  const leaf = escapeHtml(id.slice(lastDot + 1));
-  const path =
-    lastDot > 0
-      ? `<span class="intelli-hint-path">${escapeHtml(id.slice(0, lastDot))}.</span>`
-      : '';
-  el.innerHTML = `<div class="intelli-hint-head">${badge}<code class="intelli-hint-name">${path}${leaf}</code></div>${body}`;
-  const link = el.querySelector<HTMLAnchorElement>('.intelli-hint-link');
-  // Clicking the reference is a decisive act: close the tooltip so it
-  // can't linger over the page it jumps to.
-  link?.addEventListener('click', () => hide());
-  document.body.append(el);
-  clearDescribedBy();
-  // Screen readers announce the description of the focused element, which
-  // for `<a href><code data-intelli-hint-id>` is the link, not the annotated code.
-  (focusOrigin ?? anchor).setAttribute('aria-describedby', TOOLTIP_ID);
-  placeTooltip(anchor);
-}
-
-function clearDescribedBy(): void {
-  for (const stale of Array.from(document.querySelectorAll(`[aria-describedby="${TOOLTIP_ID}"]`))) {
-    stale.removeAttribute('aria-describedby');
-  }
-}
-
-/** Position the tooltip against its anchor token. Must run after the
- * content is set: offsetHeight is the real measured height. */
-function placeTooltip(anchor: Element): void {
-  if (!tooltip) return;
-  const rect = anchor.getBoundingClientRect();
-  const { innerHeight, innerWidth } = window;
-  const height = tooltip.offsetHeight || TOOLTIP_ESTIMATED_HEIGHT;
-  // Prefer below the token; flip above when the real height doesn't fit.
-  // The CSS max-height keeps the box inside the viewport, so the clamped
-  // fallback above can cover the token but never leaves the screen.
-  const belowTop = rect.bottom + TOOLTIP_MARGIN_PX;
-  const top =
-    belowTop + height <= innerHeight - TOOLTIP_MARGIN_PX
-      ? belowTop
-      : Math.max(TOOLTIP_MARGIN_PX, rect.top - TOOLTIP_MARGIN_PX - height);
-  const maxWidth = Math.min(
-    TOOLTIP_MAX_WIDTH,
-    Math.max(TOOLTIP_MARGIN_PX, innerWidth - 2 * TOOLTIP_MARGIN_PX),
-  );
-  const left = Math.max(
-    TOOLTIP_MARGIN_PX,
-    Math.min(rect.left, innerWidth - maxWidth - TOOLTIP_MARGIN_PX),
-  );
-  tooltip.style.top = `${top}px`;
-  tooltip.style.left = `${left}px`;
-  tooltip.style.maxWidth = `${maxWidth}px`;
-}
-
-function destroyTooltip(): void {
-  tooltip?.remove();
-  tooltip = null;
-}
 
 function clearHighlight(): void {
   for (const el of highlightEls) el.classList.remove('intelli-hint-hl');
@@ -317,7 +115,7 @@ function show(el: Element, id: string, origin: Element | null = null): void {
   // The root element: client-side navigation may replace <body> itself.
   anchorObserver.observe(document.documentElement, { childList: true, subtree: true });
   if (infoCache) {
-    renderTooltip(id, entryFor(infoCache, id), el);
+    renderTooltip(id, entryFor(infoCache, id), el, focusOrigin, hide);
   } else {
     // If the info arrives within the grace period the tooltip stays
     // unmounted until then, so it appears once, fully formed.
@@ -325,14 +123,14 @@ function show(el: Element, id: string, origin: Element | null = null): void {
       .then((data) => {
         infoCache = data;
         // Only apply if the user is still on this symbol.
-        if (shownId === id) renderTooltip(id, entryFor(data, id), el);
+        if (shownId === id) renderTooltip(id, entryFor(data, id), el, focusOrigin, hide);
       })
       .catch(() => {
-        if (shownId === id) renderTooltip(id, null, el);
+        if (shownId === id) renderTooltip(id, null, el, focusOrigin, hide);
       });
     graceTimer = setTimeout(() => {
       // Content too slow: show the placeholder rather than nothing.
-      if (shownId === id && !tooltip) renderTooltip(id, undefined, el);
+      if (shownId === id && !hasTooltip()) renderTooltip(id, undefined, el, focusOrigin, hide);
     }, INFO_GRACE_MS);
   }
 }
@@ -366,10 +164,6 @@ function cancelHide(): void {
 function scheduleHide(): void {
   cancelHide();
   hideTimer = setTimeout(hide, HIDE_GRACE_MS);
-}
-
-function inTooltip(target: Node | null): boolean {
-  return !!tooltip?.contains(target);
 }
 
 function onMouseOver(e: MouseEvent): void {
@@ -553,7 +347,7 @@ function onKeyDown(e: KeyboardEvent): void {
     return;
   }
   if (e.key !== 'Tab' || !shownByFocus || !(focusOrigin instanceof HTMLElement)) return;
-  const link = tooltip?.querySelector<HTMLAnchorElement>('.intelli-hint-link');
+  const link = tooltipLink();
   const active = document.activeElement;
   if (!e.shiftKey && link && active === focusOrigin) {
     e.preventDefault();
@@ -588,8 +382,7 @@ function onKeyDown(e: KeyboardEvent): void {
 export function startHover(config: HoverConfig): void {
   if (started) return;
   started = true;
-  infoUrl = config.infoUrl;
-  infoVersion = config.version ?? '';
+  configureInfo(config.infoUrl, config.version ?? '');
   // Hover capability changes at runtime: a tablet's keyboard cover or
   // mouse attaches, a convertible folds into tablet mode.
   const hoverQuery = window.matchMedia('(hover: hover)');

@@ -346,10 +346,12 @@ check('regionCursor matches overlaps for ascending queries', () => {
 });
 
 check('the published SymbolIndex type hides the index internals', () => {
-  const dts = fs.readFileSync(path.join(__dirname, '../lib/lib/annotate.d.ts'), 'utf8');
-  const decl = dts.slice(dts.indexOf('export type SymbolIndex'));
+  const resolveDts = fs.readFileSync(path.join(__dirname, '../lib/lib/index-resolve.d.ts'), 'utf8');
+  const annotateDts = fs.readFileSync(path.join(__dirname, '../lib/lib/annotate.d.ts'), 'utf8');
+  const decl = resolveDts.slice(resolveDts.indexOf('export type SymbolIndex'));
   assert.ok(decl.startsWith('export type SymbolIndex = IndexBrand;'));
-  assert.ok(!/memberMemo|suffixes/.test(dts));
+  assert.ok(!/memberMemo|suffixes/.test(resolveDts));
+  assert.ok(!/memberMemo|suffixes/.test(annotateDts));
 });
 
 // --- python binding parsers -------------------------------------------------
