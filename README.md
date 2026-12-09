@@ -1,5 +1,10 @@
 # intelli-hint
 
+[![CI](https://github.com/rachfop/intelli-hint/actions/workflows/ci.yml/badge.svg)](https://github.com/rachfop/intelli-hint/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/intelli-hint)](https://www.npmjs.com/package/intelli-hint)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Docs](https://img.shields.io/badge/docs-site-3E9AE0)](https://rachfop.github.io/intelli-hint/)
+
 intelli-hint adds IDE-style hover tooltips to API documentation. Hover a
 mention of a documented symbol, in prose, inline code, or a code block, and a
 tooltip shows the symbol's kind, full name, signature, docstring summary, and a
