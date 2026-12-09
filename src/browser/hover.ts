@@ -16,10 +16,10 @@ import {
   fetchInfoJson,
   hasTooltip,
   inTooltip,
+  loadedInfoJson,
   placeTooltip,
   renderTooltip,
   tooltipLink,
-  type InfoJson,
 } from './tooltip';
 
 export interface HoverConfig {
@@ -56,7 +56,6 @@ interface PendingShow {
 
 let started = false;
 let hoverCapable = false;
-let infoCache: InfoJson | undefined;
 let pending: PendingShow | null = null;
 let shownId: string | null = null;
 let shownEl: Element | null = null;
@@ -114,14 +113,14 @@ function show(el: Element, id: string, origin: Element | null = null): void {
   anchorObserver ??= new MutationObserver(checkAnchor);
   // The root element: client-side navigation may replace <body> itself.
   anchorObserver.observe(document.documentElement, { childList: true, subtree: true });
-  if (infoCache) {
-    renderTooltip(id, entryFor(infoCache, id), el, focusOrigin, hide);
+  const cached = loadedInfoJson();
+  if (cached) {
+    renderTooltip(id, entryFor(cached, id), el, focusOrigin, hide);
   } else {
     // If the info arrives within the grace period the tooltip stays
     // unmounted until then, so it appears once, fully formed.
     void fetchInfoJson()
       .then((data) => {
-        infoCache = data;
         // Only apply if the user is still on this symbol.
         if (shownId === id) renderTooltip(id, entryFor(data, id), el, focusOrigin, hide);
       })
@@ -201,7 +200,7 @@ function onMouseOver(e: MouseEvent): void {
   cancelPending();
   // Start loading the info now, during the settle delay, so the tooltip
   // can appear fully formed when the timer fires.
-  if (!infoCache) void fetchInfoJson().catch(() => {});
+  if (!loadedInfoJson()) void fetchInfoJson().catch(() => {});
   pending = {
     id,
     el,
