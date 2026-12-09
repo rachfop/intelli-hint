@@ -17,6 +17,7 @@ const {
   resolveHref,
   resolveProseMention,
 } = require('../lib/index');
+const { pythonSkipRegions } = require('../lib/lib/python');
 
 let passed = 0;
 function check(name, fn) {
@@ -83,6 +84,43 @@ check('alias resolves a member the class inherits', () => {
   assert.strictEqual(
     resolveApiName('Path.unknown.name', { Path: 'pathlib.Path' }, makeIndex()),
     undefined,
+  );
+});
+
+check('f-string interpolation counts as code, not string', () => {
+  const code = 'v = f"{json.dumps(x)}"';
+  const at = code.indexOf('json');
+  assert.ok(
+    !pythonSkipRegions(code).some(([s, e]) => at >= s && at < e),
+    'the interpolation was masked as string',
+  );
+  // A call whose name ends in `f` (`f("{json.dumps(x)}")` or `ef"{...}"`) is
+  // not an f-string: its string argument stays masked.
+  const callCode = 'v = ef("{json.dumps(x)}")';
+  const callAt = callCode.indexOf('json');
+  assert.ok(
+    pythonSkipRegions(callCode).some(([s, e]) => callAt >= s && callAt < e),
+    'a plain string after an identifier ending in f was treated as an f-string',
+  );
+});
+
+check('a quote nested in an f-string does not end it', () => {
+  const code = 'v = f"{d["k"].foo} and {f"{json.dumps(x)}"}"';
+  const regions = pythonSkipRegions(code);
+  const inner = code.indexOf('"k"') + 1;
+  assert.ok(
+    regions.some(([s, e]) => inner >= s && inner < e),
+    'the nested literal was left unmasked and can resolve as a bare name',
+  );
+  const nestedInterp = code.indexOf('json');
+  assert.ok(
+    !regions.some(([s, e]) => nestedInterp >= s && nestedInterp < e),
+    'the nested f-string interpolation was masked as string',
+  );
+  const close = code.length - 1;
+  assert.ok(
+    regions.some(([s, e]) => close >= s && close < e),
+    'the text after the interpolation is no longer string',
   );
 });
 
