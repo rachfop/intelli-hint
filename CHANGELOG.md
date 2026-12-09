@@ -1,0 +1,28 @@
+# Changelog
+
+## Unreleased
+
+### Added
+
+- Mojo code block annotation (`languages: ['python', 'mojo']`): `fn`, `struct`, `trait`, `var`, `ref`, `comptime`, and `alias` bindings, compile-time parameter lists, argument conventions, local type inference from constructor calls and `var` declarations, and package re-export resolution.
+- f-string interpolation scanning in Python and Mojo code blocks: expressions inside `{...}` are annotated as code while string literals nested inside interpolations remain masked.
+
+### Fixed
+
+- Re-anchor the hover tooltip when moving the pointer from one mention of a symbol to another mention of the same symbol without leaving the symbol's id.
+- Advance line character offsets by rendered token text when a Prism token contains nested token arrays.
+- Stamp a link's resolved symbol id onto a descendant `<code>` element only when the link holds a single `<code>` or the `<code>` text matches the symbol id or its final segment.
+- Resolve inherited class members accessed through an import alias (such as `from pathlib import Path; Path.name` resolving to `pathlib.PurePath.name`).
+- Index untyped code-block skip masks by 0-based line number so identical lines inside and outside a multi-line string literal are masked independently.
+
+## 0.1.1
+
+- Renamed the package, CLI, entry points, data directories, HTML attribute (`data-intelli-hint-id`), and CSS classes/variables to `intelli-hint`.
+- Added the unified hover cue (dotted underline, faint link-color wash, and help cursor), kept quiet inside code blocks until pointer entry.
+- Preserved a host syntax token's own text decoration inside code blocks until the pointer enters the block.
+- Added the `intelli-hint` CLI (`build` and `assets`) for Sphinx (`objects.inv` + autodoc) and MkDocs (`objects.inv` + mkdocstrings) sites.
+- Added the Astro integration (`intelli-hint/astro`) and standalone browser bundle (`intelli-hint/browser`).
+
+## 0.1.0
+
+- Initial release: Docusaurus plugin, rehype prose pass, Prism code-block annotator with Python binding analysis (imports, constructor-inferred locals, and inherited base-class members), and hover runtime with viewport-aware tooltip placement and same-symbol page highlighting.
