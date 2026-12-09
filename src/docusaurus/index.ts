@@ -47,7 +47,8 @@ export interface PluginOptions {
    */
   preferPrefixes?: string[];
   /**
-   * Language modules to enable for code annotation. Built in: `"python"`, `"mojo"`.
+   * Language modules to enable for code annotation. An unknown value warns
+   * with the built-in set.
    * @default ['python']
    */
   languages?: string[];

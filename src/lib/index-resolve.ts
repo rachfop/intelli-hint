@@ -3,7 +3,7 @@
  * aliases, inherited members on classes, unique global short names, prose
  * mentions, and same-site API links.
  */
-import { hasOwn } from './python';
+import { hasOwn } from './has-own';
 
 declare const indexBrand: unique symbol;
 

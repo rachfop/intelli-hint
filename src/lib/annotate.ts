@@ -45,13 +45,14 @@ export {
   safeDecode,
   type SymbolIndex,
 };
+export { pythonSkipRegions } from './python';
 
 /** One prism token on a rendered code line, as theme-classic passes it. */
 export interface PrismToken {
   /** Prism token types; comment and string tokens are never annotated. */
   types: string[] | string;
-  /** The token's source text. */
-  content: string;
+  /** The token's source text, or its nested child tokens. */
+  content: string | PrismToken[];
   /** Set by annotateLines when the token resolves to an API symbol. */
   apiId?: string;
   [key: string]: unknown;

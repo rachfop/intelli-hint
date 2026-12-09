@@ -8,6 +8,7 @@
  * makes bare `Path` mean `pathlib.Path`, and `config = Path("app.toml")`
  * makes `config.name` mean `pathlib.PurePath.name`.
  */
+import { hasOwn } from './has-own';
 
 /** Does this language tag mean Python? Doctest (`pycon`) included. */
 export function isPythonLanguage(language: string | undefined): boolean {
@@ -276,11 +277,6 @@ export function splitTopLevel(text: string): string[] {
   items.push(text.slice(start));
   return items;
 }
-
-/** Whether `key` is the record's own property, not an inherited
- * `Object.prototype` name such as `constructor`. */
-export const hasOwn = (record: Record<string, string>, key: string): boolean =>
-  Object.prototype.hasOwnProperty.call(record, key);
 
 /**
  * Local-name -> dotted path, built from a snippet's import statements.

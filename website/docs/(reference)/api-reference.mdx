@@ -99,7 +99,7 @@ Options for the Docusaurus plugin, passed in `docusaurus.config.js`.
   "languages": {
     "type": "string[]",
     "default": "['python']",
-    "description": "Language modules to enable for code annotation. Built in: \"python\", \"mojo\"."
+    "description": "Language modules to enable for code annotation. An unknown value warns with the built-in set."
   },
   "exclude": {
     "type": "string[]",
@@ -240,7 +240,7 @@ Options for the Astro integration, passed to `intelliHint()`.
   "languages": {
     "type": "string[]",
     "default": "['python']",
-    "description": "Language modules to enable for code annotation. Built in: \"python\", \"mojo\"."
+    "description": "Language modules to enable for code annotation. An unknown value warns with the built-in set."
   },
   "exclude": {
     "type": "string[]",
@@ -276,7 +276,7 @@ Options for the standalone script, set as data attributes on its `<script>` tag 
   "languages": {
     "type": "string",
     "default": "'python'",
-    "description": "Comma-separated language modules to enable. Built in: python, mojo."
+    "description": "Comma-separated language modules to enable. An unknown value logs the built-in set."
   },
   "defaultLanguage": {
     "type": "string",
@@ -436,6 +436,95 @@ getSnippetContext(code: string, index: SymbolIndex, module?: LanguageModule): Sn
 
 Returns `SnippetContext`.
 
+### splitCode
+
+Splits code text into the pieces `resolveCodePieces` takes.
+
+```ts
+splitCode(text: string): string[]
+```
+
+#### Parameters
+
+<TypeTable type={{
+  "text": {
+    "type": "string",
+    "required": true,
+    "description": "Code text: one token's content or one text node's value."
+  }
+}} />
+
+Returns `string[]`: The pieces in order, empty strings dropped.
+
+### resolveCodePieces
+
+Resolve the identifier pieces of a code run, joining `ident (. ident)*` chains and annotating each identifier with the longest prefix ending at it that resolves to a symbol. A chain that follows a member-access dot (`json` in `requests.get(url).json()`) stays cold: it names an attribute of an object the snippet never types.
+
+```ts
+resolveCodePieces(pieces: readonly CodePiece[], ctx: SnippetContext, index: SymbolIndex): Array<string | undefined>
+```
+
+#### Parameters
+
+<TypeTable type={{
+  "pieces": {
+    "type": "readonly CodePiece[]",
+    "required": true,
+    "description": "The run's pieces in source order."
+  },
+  "ctx": {
+    "type": "SnippetContext",
+    "required": true,
+    "description": "The snippet's binding context."
+  },
+  "index": {
+    "type": "SymbolIndex",
+    "required": true,
+    "description": "The resolution index."
+  }
+}} />
+
+Returns `Array<string | undefined>`: One entry per piece: the symbol id of a resolved identifier, otherwise `undefined`.
+
+### regionCursor
+
+An overlap test against sorted, disjoint [start, end) regions, for ranges queried in ascending start order: a cursor advances through the regions in step with the queries, so a whole block costs one pass.
+
+```ts
+regionCursor(regions: ReadonlyArray<[number, number]>): (start: number, end: number) => boolean
+```
+
+#### Parameters
+
+<TypeTable type={{
+  "regions": {
+    "type": "ReadonlyArray<[number, number]>",
+    "required": true,
+    "description": "The regions, sorted by start."
+  }
+}} />
+
+Returns `(start: number, end: number) => boolean`: Whether a range overlaps any region.
+
+### pythonSkipRegions
+
+Character offsets of comment and string regions in a snippet, as [start, end) pairs. The build-time annotator skips comment and string tokens prism types for it; the DOM annotator has no token types to read (Shiki colors spans inline), so it asks this scanner instead. Line based, like the binding parsers: a comment runs from `#` to end of line, single-quoted strings are matched to their closing quote on the same line, and triple-quoted strings may span lines.
+
+```ts
+pythonSkipRegions(code: string): Array<[number, number]>
+```
+
+#### Parameters
+
+<TypeTable type={{
+  "code": {
+    "type": "string",
+    "required": true
+  }
+}} />
+
+Returns `Array<[number, number]>`.
+
 ### resolveApiName
 
 Resolve a dotted name against the index using import aliases first, then a unique global short name. Ambiguous names resolve to undefined and stay cold: the mention renders without an id.
@@ -470,36 +559,6 @@ resolveApiName(name: string, aliases: Record<string, string>, index: SymbolIndex
 }} />
 
 Returns `string | undefined`: The symbol id, or `undefined` when the name is unknown or ambiguous.
-
-### resolveMember
-
-Find a member's defining id on a class, walking the documented base classes when the class doesn't define the member itself: `name` accessed on a `Path` resolves to `pathlib.PurePath.name`. Memoized with a pre-set undefined result as the cycle guard.
-
-```ts
-resolveMember(index: SymbolIndex, classId: string, member: string): string | undefined
-```
-
-#### Parameters
-
-<TypeTable type={{
-  "index": {
-    "type": "SymbolIndex",
-    "required": true,
-    "description": "The resolution index."
-  },
-  "classId": {
-    "type": "string",
-    "required": true,
-    "description": "The class the member is accessed on."
-  },
-  "member": {
-    "type": "string",
-    "required": true,
-    "description": "The member's bare name."
-  }
-}} />
-
-Returns `string | undefined`: The defining id, or `undefined` when no class in the chain documents the member.
 
 ### resolveProseMention
 
@@ -550,51 +609,6 @@ resolveHref(href: string, index: SymbolIndex): string | undefined
 }} />
 
 Returns `string | undefined`: The symbol id, or `undefined` for any other link.
-
-### resolveDotted
-
-Resolve a dotted occurrence for annotation. Import aliases resolve as in resolveApiName; inferred local variables resolve member access through the inheritance chain, so `config.name` annotates as `pathlib.PurePath.name` once `config = Path("app.toml")` is seen. Any other name bound in the snippet stays cold: it's the user's variable, not an API mention, even when it matches a unique short name.
-
-```ts
-resolveDotted(name: string, aliases: Record<string, string>, locals: Record<string, string>, binds: Set<string>, index: SymbolIndex, reexports?: unknown): string | undefined
-```
-
-#### Parameters
-
-<TypeTable type={{
-  "name": {
-    "type": "string",
-    "required": true,
-    "description": "The dotted occurrence as written, e.g. config.name."
-  },
-  "aliases": {
-    "type": "Record<string, string>",
-    "required": true,
-    "description": "Local name to dotted path, from the snippet's imports."
-  },
-  "locals": {
-    "type": "Record<string, string>",
-    "required": true,
-    "description": "Local name to class id, inferred from constructor calls."
-  },
-  "binds": {
-    "type": "Set<string>",
-    "required": true,
-    "description": "Every name the snippet binds."
-  },
-  "index": {
-    "type": "SymbolIndex",
-    "required": true,
-    "description": "The resolution index."
-  },
-  "reexports": {
-    "type": "unknown",
-    "default": "false",
-    "description": "Whether import paths may name ids through package re-exports, as in resolveApiName."
-  }
-}} />
-
-Returns `string | undefined`: The symbol id, or `undefined` when the occurrence stays cold.
 
 ### annotateLines
 
@@ -746,13 +760,30 @@ One prism token on a rendered code line, as theme-classic passes it.
     "description": "Prism token types; comment and string tokens are never annotated."
   },
   "content": {
-    "type": "string",
+    "type": "string | PrismToken[]",
     "required": true,
-    "description": "The token's source text."
+    "description": "The token's source text, or its nested child tokens."
   },
   "apiId": {
     "type": "string",
     "description": "Set by annotateLines when the token resolves to an API symbol."
+  }
+}} />
+
+### CodePiece
+
+One piece of code text, in source order.
+
+<TypeTable type={{
+  "text": {
+    "type": "string",
+    "required": true,
+    "description": "The piece's text, from splitCode."
+  },
+  "skip": {
+    "type": "boolean",
+    "required": true,
+    "description": "Comment/string pieces never resolve and break dotted chains."
   }
 }} />
 

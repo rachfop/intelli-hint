@@ -16,7 +16,7 @@ export interface InfoEntry {
 
 export type InfoJson = Record<string, InfoEntry>;
 
-export const TOOLTIP_ID = 'intelli-hint-tooltip';
+const TOOLTIP_ID = 'intelli-hint-tooltip';
 const TOOLTIP_MAX_WIDTH = 560;
 /** Viewport margin kept clear around the tooltip, in px. */
 const TOOLTIP_MARGIN_PX = 8;
