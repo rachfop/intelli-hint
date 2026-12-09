@@ -135,7 +135,13 @@ function annotateLinks(index: SymbolIndex, root: ParentNode): void {
     // means the mention is that site's symbol, so its inline code stays
     // plain. Inline code in other same-site links resolves by name below.
     for (const code of codes) {
-      if (id) {
+      const name = (code.textContent ?? '').trim().replace(/\(\)$/, '');
+      // A link may name one symbol and mention another ("see Path or
+      // PurePath"): only the mention that is the link's target inherits the
+      // link's id, and the rest resolve by name below.
+      const namesTarget =
+        !!id && (codes.length === 1 || name === id || name === id.split('.').pop());
+      if (id && namesTarget) {
         resolvedMentions.add(code);
         if (!code.hasAttribute('data-intelli-hint-id'))
           code.setAttribute('data-intelli-hint-id', id);
