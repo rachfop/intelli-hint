@@ -294,11 +294,33 @@ check('number literals and Unicode identifiers split as whole pieces', () => {
 
 check('lines inside a multi-line string in an untyped block stay cold', () => {
   const code = '>>> import json\n>>> s = """\n... dumps here\n... """\n>>> dumps\n';
-  const run = (text) =>
-    apiIds(annotateLines([{ types: 'plain', content: text }], code, 'pycon', index));
+  const run = (text, lineIndex) =>
+    apiIds(
+      annotateLines(
+        [{ types: 'plain', content: text }],
+        code,
+        'pycon',
+        index,
+        undefined,
+        lineIndex,
+      ),
+    );
   assert.deepStrictEqual(run('... dumps here'), []);
   assert.deepStrictEqual(run('... """'), []);
   assert.deepStrictEqual(run('>>> dumps'), ['dumps:json.dumps']);
+
+  // An identical line occurring both inside a multi-line string and as live
+  // code resolves on the live line when its 0-based lineIndex is supplied.
+  const dup = 'import json\ns = """\ndumps(x)\n"""\ndumps(x)\n';
+  const dupLines = dup.trimEnd().split('\n');
+  assert.deepStrictEqual(
+    dupLines.map((lineText, i) =>
+      apiIds(
+        annotateLines([{ types: 'plain', content: lineText }], dup, 'pycon', index, undefined, i),
+      ),
+    ),
+    [[], [], [], [], ['dumps:json.dumps']],
+  );
 });
 
 check('regionCursor matches overlaps for ascending queries', () => {

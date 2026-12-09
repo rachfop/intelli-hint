@@ -586,38 +586,50 @@ export function isAnnotatedLanguage(
   return !!module && languages.includes(module);
 }
 
+interface LineSkipMasks {
+  byIndex: Uint8Array[];
+  byText: Map<string, Uint8Array>;
+}
+
 /** Per-snippet memo of `lineSkipMasks`, bounded like `snippetMemo`. */
-const lineMaskMemo = new Map<string, Map<string, Uint8Array>>();
+const lineMaskMemo = new Map<string, LineSkipMasks>();
 
 /**
- * Comment/string masks for each distinct line of a snippet, keyed by the
- * line's text: 1 marks a character inside a comment or string. Scanned
- * over the whole snippet, so a line inside a multi-line `"""` string is
- * masked whole. A line text that occurs more than once gets the union of
- * its occurrences' masks, since a Line component's tokens don't say which
- * occurrence they render.
+ * Comment/string masks for each line of a snippet, both by 0-based line
+ * index and by line text: 1 marks a character inside a comment or string.
+ * Scanned over the whole snippet, so a line inside a multi-line `"""`
+ * string is masked whole. Callers that know the line index read the exact
+ * line's mask; callers without a line index fall back to the union of masks
+ * for that line text.
  */
-function lineSkipMasks(code: string): Map<string, Uint8Array> {
-  let masks = lineMaskMemo.get(code);
-  if (masks) return masks;
-  masks = new Map();
+function lineSkipMasks(code: string): LineSkipMasks {
+  let cached = lineMaskMemo.get(code);
+  if (cached) return cached;
+  const byIndex: Uint8Array[] = [];
+  const byText = new Map<string, Uint8Array>();
   const inRegion = regionCursor(pythonSkipRegions(code));
   let offset = 0;
   for (const raw of code.split('\n')) {
     const line = raw.replace(/\r$/, '');
-    let mask = masks.get(line);
-    if (!mask) {
-      mask = new Uint8Array(line.length);
-      masks.set(line, mask);
+    const lineMask = new Uint8Array(line.length);
+    let textMask = byText.get(line);
+    if (!textMask) {
+      textMask = new Uint8Array(line.length);
+      byText.set(line, textMask);
     }
     for (let k = 0; k < line.length; k++) {
-      if (inRegion(offset + k, offset + k + 1)) mask[k] = 1;
+      if (inRegion(offset + k, offset + k + 1)) {
+        lineMask[k] = 1;
+        textMask[k] = 1;
+      }
     }
+    byIndex.push(lineMask);
     offset += raw.length + 1;
   }
+  cached = { byIndex, byText };
   if (lineMaskMemo.size > 64) lineMaskMemo.clear();
-  lineMaskMemo.set(code, masks);
-  return masks;
+  lineMaskMemo.set(code, cached);
+  return cached;
 }
 
 /** The rendered text of a token, whose content may be nested tokens. */
@@ -635,6 +647,7 @@ function annotateLineTokens(
   ctx: SnippetContext,
   index: SymbolIndex,
   untyped = false,
+  lineIndex?: number,
 ): PrismToken[] {
   // A language Prism doesn't tokenize (pycon, ipython) arrives as plain
   // tokens with no comment/string types; find those regions by scanning
@@ -643,7 +656,9 @@ function annotateLineTokens(
   if (untyped) {
     const text = line.map((t) => tokenText(t)).join('');
     const key = text.replace(/\r?\n$/, '');
-    const mask = lineSkipMasks(code).get(key);
+    const masks = lineSkipMasks(code);
+    const indexed = lineIndex !== undefined ? masks.byIndex[lineIndex] : undefined;
+    const mask = indexed && indexed.length === key.length ? indexed : masks.byText.get(key);
     if (mask) {
       inRegion = (start, end) => mask.subarray(start, end).includes(1);
     } else {
@@ -695,6 +710,7 @@ function annotateLineTokens(
  * @param language The code block's prism language tag.
  * @param index The resolution index.
  * @param languages The enabled language modules.
+ * @param lineIndex Optional 0-based line index in `code`, disambiguating identical lines in untyped blocks.
  * @returns The line's tokens with `apiId` set on resolved identifiers.
  */
 export function annotateLines(
@@ -703,10 +719,18 @@ export function annotateLines(
   language: string | undefined,
   index: SymbolIndex,
   languages: string[] = ['python'],
+  lineIndex?: number,
 ): PrismToken[] {
   if (!isAnnotatedLanguage(language, languages)) return line;
   const ctx = snippetContext(code, index, languageModule(language));
-  return annotateLineTokens(line, code, ctx, index, !/^(py|python)$/i.test(language ?? ''));
+  return annotateLineTokens(
+    line,
+    code,
+    ctx,
+    index,
+    !/^(py|python)$/i.test(language ?? ''),
+    lineIndex,
+  );
 }
 
 /**

@@ -601,7 +601,7 @@ Returns `string | undefined`: The symbol id, or `undefined` when the occurrence 
 Annotate one prism-rendered line of tokens: each identifier piece gets `apiId` when it resolves against the index, so `dumps` in `json.dumps()` resolves to `json.dumps` once `import json` is seen, and `name` in `config.name` resolves to the inherited `pathlib.PurePath.name` once `config = Path("app.toml")` is. Returns a new array; never mutates the input.
 
 ```ts
-annotateLines(line: PrismToken[], code: string, language: string | undefined, index: SymbolIndex, languages?: string[]): PrismToken[]
+annotateLines(line: PrismToken[], code: string, language: string | undefined, index: SymbolIndex, languages?: string[], lineIndex?: number): PrismToken[]
 ```
 
 #### Parameters
@@ -631,6 +631,10 @@ annotateLines(line: PrismToken[], code: string, language: string | undefined, in
     "type": "string[]",
     "default": "['python']",
     "description": "The enabled language modules."
+  },
+  "lineIndex": {
+    "type": "number",
+    "description": "Optional 0-based line index in code, disambiguating identical lines in untyped blocks."
   }
 }} />
 

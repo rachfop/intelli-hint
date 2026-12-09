@@ -21,10 +21,33 @@ interface LineProps {
   [key: string]: unknown;
 }
 
+const lineIndices = new WeakMap<object, Map<PrismToken[], number>>();
+
+/**
+ * 0-based index of `line` within `metadata`'s code block. Theme-classic's
+ * `CodeBlock/Content` maps `lines.map((line, i) => <Line key={i} line={line} />)`
+ * in source order without passing `i`, and each `line` token array is a
+ * fresh reference from `prism-react-renderer`.
+ */
+function lineIndexFor(metadata: object, line: PrismToken[]): number {
+  let map = lineIndices.get(metadata);
+  if (!map) {
+    map = new Map();
+    lineIndices.set(metadata, map);
+  }
+  let idx = map.get(line);
+  if (idx === undefined) {
+    idx = map.size;
+    map.set(line, idx);
+  }
+  return idx;
+}
+
 export default function CodeBlockLine(props: LineProps): ReactNode {
   const { metadata } = useCodeBlockContext();
   const { pathname } = useLocation();
   const { languages, exclude } = siteConfig();
+  const lineIndex = lineIndexFor(metadata, props.line);
   // The route is the same during server rendering and hydration, so an
   // excluded page renders identically on both sides.
   const annotate =
@@ -33,9 +56,16 @@ export default function CodeBlockLine(props: LineProps): ReactNode {
   const annotatedLine = useMemo(
     () =>
       annotate
-        ? annotateLines(props.line, metadata.code, metadata.language, getSiteIndex(), languages)
+        ? annotateLines(
+            props.line,
+            metadata.code,
+            metadata.language,
+            getSiteIndex(),
+            languages,
+            lineIndex,
+          )
         : props.line,
-    [annotate, props.line, metadata.code, metadata.language, languages],
+    [annotate, props.line, metadata.code, metadata.language, languages, lineIndex],
   );
   return <OriginalLine {...props} line={annotatedLine} />;
 }
