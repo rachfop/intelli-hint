@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Removed the explicit `"type": "commonjs"` from `package.json`. It made bundlers parse the Docusaurus client modules (which ship as ES modules by design) as strict CommonJS, so a webpack-based Docusaurus build failed with `'import' and 'export' cannot be used outside of module code`. Node behavior is unchanged: without the field, `.js` files are CommonJS by default.
+- Regenerated `website/public/intelli-hint/names.json`, which still carried the 0.1.1 version string after the 0.1.2 release bump.
+
 ## 0.1.2 (2026-12-09)
 
 ### Added
