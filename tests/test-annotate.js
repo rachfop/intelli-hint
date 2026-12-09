@@ -9,15 +9,15 @@ const path = require('path');
 const {
   buildIndex,
   resolveApiName,
-  resolveMember,
   annotateLines,
   isAnnotatedLanguage,
   packNames,
   unpackNames,
   resolveHref,
   resolveProseMention,
+  pythonSkipRegions,
+  regionCursor,
 } = require('../lib/index');
-const { pythonSkipRegions } = require('../lib/lib/python');
 
 let passed = 0;
 function check(name, fn) {
@@ -150,7 +150,10 @@ check('unresolvable name stays cold', () => {
 
 check('inherited member resolves through bases', () => {
   const index = makeIndex();
-  assert.strictEqual(resolveMember(index, 'pathlib.Path', 'name'), 'pathlib.PurePath.name');
+  assert.strictEqual(
+    resolveApiName('Path.name', { Path: 'pathlib.Path' }, index),
+    'pathlib.PurePath.name',
+  );
 });
 
 check('own member wins over inherited', () => {
@@ -165,13 +168,17 @@ check('own member wins over inherited', () => {
     [],
   );
   assert.strictEqual(
-    resolveMember(index, 'unittest.mock.MagicMock', 'assert_called_once_with'),
+    resolveApiName(
+      'MagicMock.assert_called_once_with',
+      { MagicMock: 'unittest.mock.MagicMock' },
+      index,
+    ),
     'unittest.mock.MagicMock.assert_called_once_with',
   );
 });
 
 check('undocumented member stays cold', () => {
-  assert.strictEqual(resolveMember(makeIndex(), 'pathlib.Path', 'nope'), undefined);
+  assert.strictEqual(resolveApiName('Path.nope', { Path: 'pathlib.Path' }, makeIndex()), undefined);
 });
 
 // --- language gating --------------------------------------------------------
@@ -324,7 +331,6 @@ check('lines inside a multi-line string in an untyped block stay cold', () => {
 });
 
 check('regionCursor matches overlaps for ascending queries', () => {
-  const { regionCursor } = require('../lib/lib/annotate');
   const regions = [
     [2, 4],
     [6, 9],
@@ -346,12 +352,15 @@ check('regionCursor matches overlaps for ascending queries', () => {
 });
 
 check('the published SymbolIndex type hides the index internals', () => {
-  const resolveDts = fs.readFileSync(path.join(__dirname, '../lib/lib/index-resolve.d.ts'), 'utf8');
-  const annotateDts = fs.readFileSync(path.join(__dirname, '../lib/lib/annotate.d.ts'), 'utf8');
-  const decl = resolveDts.slice(resolveDts.indexOf('export type SymbolIndex'));
-  assert.ok(decl.startsWith('export type SymbolIndex = IndexBrand;'));
-  assert.ok(!/memberMemo|suffixes/.test(resolveDts));
-  assert.ok(!/memberMemo|suffixes/.test(annotateDts));
+  const files = [
+    fs.readFileSync(path.join(__dirname, '../lib/lib/index-resolve.d.ts'), 'utf8'),
+    fs.readFileSync(path.join(__dirname, '../lib/lib/annotate.d.ts'), 'utf8'),
+    fs.readFileSync(path.join(__dirname, '../lib/index.d.ts'), 'utf8'),
+  ];
+  assert.ok(files.some((text) => /^export type SymbolIndex/m.test(text)));
+  for (const text of files) {
+    assert.ok(!/memberMemo|suffixes|shortMap/.test(text));
+  }
 });
 
 // --- python binding parsers -------------------------------------------------
@@ -1221,25 +1230,30 @@ check('intelli-hint build resolves .. in --served-at and rejects paths above the
   }
 });
 
-// jiti (the config loader of Docusaurus, Astro, and Blume) calls a file ESM
-// when this regex matches its raw source, comments included; an ESM verdict
-// drops a `module.exports =` default and the site config fails to load.
-// Copied from jiti's hasESMSyntax.
-const JITI_ESM_RE =
-  /(?:[\s;]|^)(?:import[\s\w*,{}]*from|import\s*["'*{]|export\b\s*(?:[*{]|default|class|type|function|const|var|let|async function)|import\.meta\b)/m;
-
-for (const entry of ['index.js', 'rehype.js', 'docusaurus/index.js', 'astro/index.js']) {
-  check(`compiled ${entry} reads as CJS to jiti`, () => {
-    const source = fs.readFileSync(path.join(__dirname, '..', 'lib', entry), 'utf8');
-    const match = source.match(JITI_ESM_RE);
-    assert.strictEqual(match, null, match && source.slice(match.index - 40, match.index + 40));
-  });
-}
+// jiti (the config loader of Docusaurus, Astro, and Blume) decides ESM vs
+// CJS by regex over the raw source; an ESM verdict drops a `module.exports`
+// default and the site config fails to load. Loading each entry through
+// jiti itself proves the verdict and the exports in one step.
+check('compiled entries load through jiti with their exports intact', () => {
+  const load = require('jiti')(__filename);
+  const root = load(path.join(__dirname, '..', 'lib', 'index.js'));
+  assert.strictEqual(typeof root.annotateLines, 'function');
+  assert.strictEqual(typeof load(path.join(__dirname, '..', 'lib', 'rehype.js')), 'function');
+  const docusaurus = load(path.join(__dirname, '..', 'lib', 'docusaurus', 'index.js'));
+  assert.strictEqual(typeof docusaurus.default, 'function');
+  assert.strictEqual(typeof docusaurus.validateOptions, 'function');
+  assert.strictEqual(
+    typeof load(path.join(__dirname, '..', 'lib', 'astro', 'index.js')),
+    'function',
+  );
+});
 
 check('rehype entry returns the plugin function itself', () => {
   assert.strictEqual(typeof require('../lib/rehype'), 'function');
 });
 
+// Docusaurus's Babel preset runs only inside a site build, so the format is
+// asserted on the source: ESM syntax present, CommonJS constructs absent.
 check('docusaurus client modules ship as ES modules', () => {
   for (const file of ['theme/Root.js', 'theme/CodeBlock/Line/index.js', 'runtime.js']) {
     const source = fs.readFileSync(path.join(__dirname, '..', 'lib', 'docusaurus', file), 'utf8');

@@ -12,6 +12,8 @@
 - The npm tarball no longer ships the TypeScript sources under `src/`; nothing consumed them and they were half the unpacked size.
 - `prepublishOnly` now runs lint and format checks before build and test, matching CI.
 - The docs workflow's screenshot commit-back commits as `github-actions[bot]` instead of the owner's identity.
+- The package root now exports the piece-walking API a custom adapter needs (`splitCode`, `resolveCodePieces`, `regionCursor`, `pythonSkipRegions`) and no longer exports the internal resolvers `resolveDotted` and `resolveMember`.
+- `PrismToken.content` is typed `string | PrismToken[]`, matching the nested tokens Prism emits.
 
 ### Fixed
 

@@ -92,6 +92,7 @@
     "@types/react-dom": "18.3.1",
     "@types/unist": "^2.0.10",
     "esbuild": "0.28.2",
+    "jiti": "^1.21.7",
     "oxfmt": "0.71.0",
     "oxlint": "1.86.0",
     "playwright": "1.64.0",

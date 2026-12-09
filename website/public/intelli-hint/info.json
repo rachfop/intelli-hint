@@ -37,7 +37,7 @@
   "languages": {
     "kind": "option",
     "sig": "languages?: string[]",
-    "doc": "Language modules to enable for code annotation. Built in: \"python\", \"mojo\". Default: ['python'].",
+    "doc": "Language modules to enable for code annotation. An unknown value warns with the built-in set. Default: ['python'].",
     "url": "../api-reference#pluginoptions"
   },
   "exclude": {
@@ -106,7 +106,7 @@
   "ScriptAttributes.languages": {
     "kind": "property",
     "sig": "languages?: string",
-    "doc": "Comma-separated language modules to enable. Built in: python, mojo. Default: 'python'.",
+    "doc": "Comma-separated language modules to enable. An unknown value logs the built-in set. Default: 'python'.",
     "url": "../api-reference#scriptattributes"
   },
   "ScriptAttributes.defaultLanguage": {
@@ -174,17 +174,35 @@
     "doc": "The binding context (imports, inferred locals, bound names) for a snippet, parsed once and memoized no matter how many times the snippet's pieces are resolved. The DOM annotator consumes this on Astro/Blume sites, where there is no prism token stream to carry it.",
     "url": "../api-reference#getsnippetcontext"
   },
+  "splitCode": {
+    "kind": "function",
+    "sig": "splitCode(text: string): string[]",
+    "doc": "Splits code text into the pieces resolveCodePieces takes.",
+    "url": "../api-reference#splitcode"
+  },
+  "resolveCodePieces": {
+    "kind": "function",
+    "sig": "resolveCodePieces(pieces: readonly CodePiece[], ctx: SnippetContext, index: SymbolIndex): Array<string | undefined>",
+    "doc": "Resolve the identifier pieces of a code run, joining ident (. ident)* chains and annotating each identifier with the longest prefix ending at it that resolves to a symbol. A chain that follows a member-access dot (json in requests.get(url).json()) stays cold: it names an attribute of an object the snippet never types.",
+    "url": "../api-reference#resolvecodepieces"
+  },
+  "regionCursor": {
+    "kind": "function",
+    "sig": "regionCursor(regions: ReadonlyArray<[number, number]>): (start: number, end: number) => boolean",
+    "doc": "An overlap test against sorted, disjoint [start, end) regions, for ranges queried in ascending start order: a cursor advances through the regions in step with the queries, so a whole block costs one pass.",
+    "url": "../api-reference#regioncursor"
+  },
+  "pythonSkipRegions": {
+    "kind": "function",
+    "sig": "pythonSkipRegions(code: string): Array<[number, number]>",
+    "doc": "Character offsets of comment and string regions in a snippet, as [start, end) pairs. The build-time annotator skips comment and string tokens prism types for it; the DOM annotator has no token types to read (Shiki colors spans inline), so it asks this scanner instead. Line based, like the binding parsers: a comment runs from # to end of line, single-quoted strings are matched to their closing quote on the same line, and triple-quoted strings may span lines.",
+    "url": "../api-reference#pythonskipregions"
+  },
   "resolveApiName": {
     "kind": "function",
     "sig": "resolveApiName(name: string, aliases: Record<string, string>, index: SymbolIndex, reexports?: unknown): string | undefined",
     "doc": "Resolve a dotted name against the index using import aliases first, then a unique global short name. Ambiguous names resolve to undefined and stay cold: the mention renders without an id.",
     "url": "../api-reference#resolveapiname"
-  },
-  "resolveMember": {
-    "kind": "function",
-    "sig": "resolveMember(index: SymbolIndex, classId: string, member: string): string | undefined",
-    "doc": "Find a member's defining id on a class, walking the documented base classes when the class doesn't define the member itself: name accessed on a Path resolves to pathlib.PurePath.name. Memoized with a pre-set undefined result as the cycle guard.",
-    "url": "../api-reference#resolvemember"
   },
   "resolveProseMention": {
     "kind": "function",
@@ -197,12 +215,6 @@
     "sig": "resolveHref(href: string, index: SymbolIndex): string | undefined",
     "doc": "Extract a symbol id from a link to an API page on the same site. A fragment naming a symbol wins (pathlib.html#pathlib.Path, the shape Sphinx and mkdocstrings emit); otherwise the page path's last segment names it when it reads as a symbol page: a dotted id (pathlib.Path/) or a Markdown file (Path.md). A plain path segment (/intelli-hint/, a site's own base path) is a page, not a symbol. Links with a scheme or host (https://docs.python.org/...#int) point at another site's symbols and never resolve, and only ids in the index count.",
     "url": "../api-reference#resolvehref"
-  },
-  "resolveDotted": {
-    "kind": "function",
-    "sig": "resolveDotted(name: string, aliases: Record<string, string>, locals: Record<string, string>, binds: Set<string>, index: SymbolIndex, reexports?: unknown): string | undefined",
-    "doc": "Resolve a dotted occurrence for annotation. Import aliases resolve as in resolveApiName; inferred local variables resolve member access through the inheritance chain, so config.name annotates as pathlib.PurePath.name once config = Path(\"app.toml\") is seen. Any other name bound in the snippet stays cold: it's the user's variable, not an API mention, even when it matches a unique short name.",
-    "url": "../api-reference#resolvedotted"
   },
   "annotateLines": {
     "kind": "function",
@@ -275,8 +287,8 @@
   },
   "PrismToken.content": {
     "kind": "property",
-    "sig": "content: string",
-    "doc": "The token's source text.",
+    "sig": "content: string | PrismToken[]",
+    "doc": "The token's source text, or its nested child tokens.",
     "url": "../api-reference#prismtoken"
   },
   "PrismToken.apiId": {
@@ -284,6 +296,23 @@
     "sig": "apiId?: string",
     "doc": "Set by annotateLines when the token resolves to an API symbol.",
     "url": "../api-reference#prismtoken"
+  },
+  "CodePiece": {
+    "kind": "interface",
+    "doc": "One piece of code text, in source order.",
+    "url": "../api-reference#codepiece"
+  },
+  "CodePiece.text": {
+    "kind": "property",
+    "sig": "text: string",
+    "doc": "The piece's text, from splitCode.",
+    "url": "../api-reference#codepiece"
+  },
+  "CodePiece.skip": {
+    "kind": "property",
+    "sig": "skip: boolean",
+    "doc": "Comment/string pieces never resolve and break dotted chains.",
+    "url": "../api-reference#codepiece"
   },
   "NamesJson": {
     "kind": "interface",

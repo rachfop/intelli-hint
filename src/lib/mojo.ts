@@ -6,7 +6,8 @@
  * `ref`, `comptime`, and `alias` bindings, compile-time parameter lists in
  * square brackets, and argument conventions (`out`, `mut`, `owned`, ...).
  */
-import { closingBracket, hasOwn, logicalLines, splitTopLevel } from './python';
+import { hasOwn } from './has-own';
+import { closingBracket, logicalLines, splitTopLevel } from './python';
 
 /** Does this language tag mean Mojo? */
 export function isMojoLanguage(language: string | undefined): boolean {

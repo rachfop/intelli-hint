@@ -22,6 +22,7 @@ import {
   getSnippetContext,
   isExternalHref,
   languageModule,
+  pythonSkipRegions,
   type LanguageModule,
   regionCursor,
   resolveCodePieces,
@@ -31,7 +32,6 @@ import {
   type CodePiece,
   type SymbolIndex,
 } from '../lib/annotate';
-import { pythonSkipRegions } from '../lib/python';
 
 export interface AnnotateOptions {
   /** Language modules to enable for code annotation. */
