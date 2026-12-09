@@ -504,6 +504,204 @@ for (const site of SITES) {
     );
     await p.close();
   }
+
+  // The hover runtime's placement and timing behaviors: re-anchoring,
+  // flip geometry, scroll following, the settle tolerance, the loading
+  // placeholder, and the hide grace period. Each case gets a fresh page
+  // through open(), so no tooltip or cached info JSON carries over.
+  console.log('\n== hover runtime');
+  const geometry = (p, tipSel = '.intelli-hint-tooltip', anchorSel = null) =>
+    p.evaluate(
+      ([tipSel, anchorSel]) => {
+        const tip = document.querySelector(tipSel)?.getBoundingClientRect();
+        const anchor = anchorSel ? document.querySelector(anchorSel)?.getBoundingClientRect() : null;
+        return {
+          tip: tip && { top: tip.top, bottom: tip.bottom, left: tip.left, right: tip.right },
+          anchor: anchor && { top: anchor.top, bottom: anchor.bottom, left: anchor.left },
+          h: window.innerHeight,
+          w: window.innerWidth,
+        };
+      },
+      [tipSel, anchorSel],
+    );
+
+  {
+    // Same-id re-anchor: the card moves to the new mention in place.
+    const p = await open();
+    await hoverAndSettle(p, '#here code');
+    const first = await p.$eval('.intelli-hint-tooltip', (el) => {
+      el.__sameCard = true;
+      return el.getBoundingClientRect().top;
+    });
+    // The fixture's other Graph mentions sit in the blocks right below
+    // #here, covered by the open card, so a pointer reaching for them
+    // lands on the card itself. Add one more mention past the end of the
+    // content, clear of the card.
+    await p.evaluate(() => {
+      const para = document.createElement('p');
+      const code = document.createElement('code');
+      code.id = 'again';
+      code.setAttribute('data-intelli-hint-id', 'toy.graph.Graph');
+      code.textContent = 'Graph';
+      para.append('One more mention: ', code, '.');
+      document.querySelector('main').append(para);
+    });
+    const second = '#again';
+    const box = await p.locator(second).boundingBox();
+    await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await p.waitForTimeout(100);
+    const after = await p.$eval('.intelli-hint-tooltip', (el) => ({
+      sameCard: !!el.__sameCard,
+      top: el.getBoundingClientRect().top,
+    }));
+    const g = await geometry(p, '.intelli-hint-tooltip', second);
+    check(
+      'a second mention of the same id re-anchors the open card',
+      after.sameCard && after.top !== first,
+      `same card: ${after.sameCard}, top ${first} -> ${after.top}`,
+    );
+    check(
+      'the re-anchored card sits below the new mention',
+      Math.abs(g.tip.top - (g.anchor.bottom + 8)) <= 1,
+      `tip top ${g.tip.top} vs anchor bottom ${g.anchor.bottom}`,
+    );
+    await p.close();
+  }
+
+  {
+    // Placement geometry: a token at the bottom edge flips the card above.
+    const p = await open();
+    await p.evaluate(() => {
+      // The fixture page fits the viewport, so no scroll position puts a
+      // token near its bottom; push the callout down with a spacer.
+      const gap = document.createElement('div');
+      gap.style.height = '75vh';
+      document.querySelector('.callout').before(gap);
+      document.querySelector('#callout').scrollIntoView({ block: 'end' });
+    });
+    await hoverAndSettle(p, '#callout');
+    const g = await geometry(p, '.intelli-hint-tooltip', '#callout');
+    check(
+      'a token near the bottom flips its tooltip above',
+      g.tip.bottom <= g.anchor.top + 1,
+      `tip bottom ${g.tip.bottom} vs anchor top ${g.anchor.top}`,
+    );
+    check(
+      'the flipped tooltip stays inside the viewport',
+      g.tip.top >= 0 && g.tip.bottom <= g.h && g.tip.left >= 0 && g.tip.right <= g.w,
+      `top ${g.tip.top} bottom ${g.tip.bottom} of ${g.h}; left ${g.tip.left} right ${g.tip.right} of ${g.w}`,
+    );
+    await p.close();
+  }
+
+  {
+    // Scroll re-anchor: the card follows its token while the page scrolls.
+    const p = await open();
+    await p.evaluate(() => {
+      document.body.style.minHeight = '250vh';
+    });
+    await hoverAndSettle(p, '#here code');
+    await p.evaluate(() => window.scrollBy(0, 150));
+    await p.waitForTimeout(100);
+    const g = await geometry(p, '.intelli-hint-tooltip', '#here code');
+    check(
+      'scrolling re-positions the tooltip against its anchor',
+      Math.abs(g.tip.top - (g.anchor.bottom + 8)) <= 1,
+      `tip top ${g.tip.top} vs anchor bottom ${g.anchor.bottom}`,
+    );
+    await p.close();
+  }
+
+  {
+    // Settle behavior: moves under the 6px tolerance leave the timer
+    // alone; a larger move while the pointer is on the token resets it.
+    const p = await open();
+    const box = await p.locator('#callout').boundingBox();
+    await p.mouse.move(0, 0);
+    await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await p.waitForTimeout(60);
+    await p.mouse.move(box.x + box.width / 2 + 3, box.y + box.height / 2);
+    await p.waitForTimeout(60);
+    await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await p.waitForTimeout(300);
+    check(
+      'small moves during the settle do not cancel the hover',
+      (await tipOf(p)) !== null,
+      'no tooltip after sub-tolerance jitter',
+    );
+    await p.close();
+
+    const q = await open();
+    const token = await q.locator('#callout').boundingBox();
+    const left = token.x + 4;
+    const right = token.x + token.width - 4;
+    const y = token.y + token.height / 2;
+    await q.mouse.move(0, 0);
+    await q.mouse.move(left, y);
+    // Keep moving more than the tolerance, always on the token: each move
+    // resets the settle timer, so it never fires while the pointer moves.
+    let openedWhileMoving = false;
+    for (let i = 0; i < 6; i++) {
+      await q.mouse.move(i % 2 === 0 ? right : left, y);
+      await q.waitForTimeout(60);
+      if ((await tipOf(q)) !== null) openedWhileMoving = true;
+    }
+    check(
+      'a large move during the settle keeps the tooltip closed',
+      !openedWhileMoving,
+      'tooltip opened while the pointer kept moving',
+    );
+    await q.waitForTimeout(400);
+    check('the tooltip opens once the pointer rests', (await tipOf(q)) !== null);
+    await q.close();
+  }
+
+  {
+    // Loading placeholder: an info.json slower than the 600ms grace
+    // shows "Loading…", and the real entry replaces it when it lands.
+    const p = await open(async (r) => {
+      const response = await r.fetch();
+      await new Promise((resolve) => setTimeout(resolve, 2500));
+      return r.fulfill({ response });
+    });
+    await hoverAndSettle(p, '#here code');
+    await p.waitForTimeout(700);
+    const loading = await p.$eval('.intelli-hint-tooltip', (el) => el.innerText).catch(() => null);
+    check(
+      'a slow info fetch shows the loading placeholder',
+      loading !== null && loading.includes('Loading'),
+      loading,
+    );
+    await p.waitForTimeout(2200);
+    const real = await p.$eval('.intelli-hint-tooltip', (el) => el.innerText).catch(() => null);
+    check(
+      'the real entry replaces the placeholder',
+      real !== null && /class Graph\(name: str\)/.test(real) && !real.includes('Loading'),
+      real?.replace(/\n/g, ' / '),
+    );
+    check('no page errors', p.problems.length === 0, p.problems.join(' || '));
+    await p.close();
+  }
+
+  {
+    // Hide grace: the pointer may cross the gap into the card within the
+    // 300ms grace period, and leaving hides only once it expires.
+    const p = await open();
+    await hoverAndSettle(p, '#here code');
+    const tip = await p.locator('.intelli-hint-tooltip').boundingBox();
+    await p.mouse.move(tip.x + tip.width / 2, tip.y + tip.height / 2);
+    await p.waitForTimeout(500);
+    check('moving into the tooltip keeps it open', (await tipOf(p)) !== null);
+    await p.mouse.move(5, 5);
+    await p.waitForTimeout(100);
+    check(
+      'the tooltip survives the grace period after the pointer leaves',
+      (await tipOf(p)) !== null,
+    );
+    await p.waitForTimeout(400);
+    check('the tooltip hides once the grace period expires', (await tipOf(p)) === null);
+    await p.close();
+  }
   server.close();
 }
 
