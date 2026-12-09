@@ -227,7 +227,18 @@ export function resolveApiName(
     const candidate =
       parts.length === 1 ? aliasTarget : `${aliasTarget}.${parts.slice(1).join('.')}`;
     if (idSet.has(candidate)) return candidate;
-    return reexports ? reexported(candidate, index) : undefined;
+    if (reexports) {
+      const viaReexport = reexported(candidate, index);
+      if (viaReexport) return viaReexport;
+    }
+    // The alias names a class and the tail names a member it inherits:
+    // `Path.name` is documented on `PurePath`, so the member is not in the
+    // id set under `pathlib.Path`. Walk the base chain for a direct member
+    // read, as a member read through an inferred local already does.
+    if (parts.length === 2) {
+      return resolveMember(index, aliasTarget, parts[1]!);
+    }
+    return undefined;
   }
   // No import alias: only annotate when the bare name is unambiguous, and
   // try to extend it with the remaining segments (e.g. `TensorValue.reshape`).
