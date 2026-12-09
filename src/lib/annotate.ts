@@ -609,6 +609,15 @@ function lineSkipMasks(code: string): Map<string, Uint8Array> {
   return masks;
 }
 
+/** The rendered text of a token, whose content may be nested tokens. */
+function tokenText(token: PrismToken): string {
+  const content: unknown = token.content;
+  if (typeof content === 'string') return content;
+  if (Array.isArray(content))
+    return content.map((child) => tokenText(child as PrismToken)).join('');
+  return '';
+}
+
 function annotateLineTokens(
   line: PrismToken[],
   code: string,
@@ -621,7 +630,7 @@ function annotateLineTokens(
   // the snippet text instead.
   let inRegion = (_start: number, _end: number) => false;
   if (untyped) {
-    const text = line.map((t) => String(t.content ?? '')).join('');
+    const text = line.map((t) => tokenText(t)).join('');
     const key = text.replace(/\r?\n$/, '');
     const mask = lineSkipMasks(code).get(key);
     if (mask) {
@@ -637,7 +646,7 @@ function annotateLineTokens(
   const pieces: Array<CodePiece & { token: PrismToken }> = [];
   for (const token of line) {
     const tokenStart = offset;
-    offset += typeof token.content === 'string' ? token.content.length : 0;
+    offset += tokenText(token).length;
     if (
       typeof token.content !== 'string' ||
       token.content.length === 0 ||
