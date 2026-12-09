@@ -74,8 +74,8 @@ jobs:
       # retrigger workflows, so this cannot loop.
       - name: Commit updated screenshots
         run: |
-          git config user.name rachfop
-          git config user.email prachford@icloud.com
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
           git add media/hover-light.png media/hover-dark.png \
             website/public/hover-light.png website/public/hover-dark.png
           if git diff --cached --quiet; then

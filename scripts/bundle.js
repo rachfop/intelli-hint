@@ -81,7 +81,10 @@ esbuild.buildSync({
   logLevel: 'warning',
 });
 // Bundled into the client modules above; the CommonJS copy has no caller.
+// The .d.ts goes with it: a declaration beside a deleted module resolves
+// types for a file no consumer can load.
 fs.rmSync(path.join(lib, 'docusaurus', 'site-data.js'), { force: true });
+fs.rmSync(path.join(lib, 'docusaurus', 'site-data.d.ts'), { force: true });
 console.log('bundle: src/docusaurus client modules -> lib/docusaurus (ESM)');
 
 esbuild.buildSync({
@@ -98,4 +101,5 @@ esbuild.buildSync({
 });
 // tsc's CommonJS copy of the entry imports a stylesheet Node can't load.
 fs.rmSync(path.join(lib, 'browser', 'standalone.js'), { force: true });
+fs.rmSync(path.join(lib, 'browser', 'standalone.d.ts'), { force: true });
 console.log('bundle: src/browser/standalone.ts -> lib/browser/intelli-hint.js');

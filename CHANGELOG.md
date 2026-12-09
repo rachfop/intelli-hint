@@ -7,8 +7,15 @@
 - Mojo code block annotation (`languages: ['python', 'mojo']`): `fn`, `struct`, `trait`, `var`, `ref`, `comptime`, and `alias` bindings, compile-time parameter lists, argument conventions, local type inference from constructor calls and `var` declarations, and package re-export resolution.
 - f-string interpolation scanning in Python and Mojo code blocks: expressions inside `{...}` are annotated as code while string literals nested inside interpolations remain masked.
 
+### Changed
+
+- The npm tarball no longer ships the TypeScript sources under `src/`; nothing consumed them and they were half the unpacked size.
+- `prepublishOnly` now runs lint and format checks before build and test, matching CI.
+- The docs workflow's screenshot commit-back commits as `github-actions[bot]` instead of the owner's identity.
+
 ### Fixed
 
+- Removed the orphaned `site-data.d.ts` and `standalone.d.ts` from the build output, which let a type checker resolve types for modules that do not exist.
 - Re-anchor the hover tooltip when moving the pointer from one mention of a symbol to another mention of the same symbol without leaving the symbol's id.
 - Advance line character offsets by rendered token text when a Prism token contains nested token arrays.
 - Stamp a link's resolved symbol id onto a descendant `<code>` element only when the link holds a single `<code>` or the `<code>` text matches the symbol id or its final segment.
