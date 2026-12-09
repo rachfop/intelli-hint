@@ -13,10 +13,12 @@
     "hover",
     "intelli-hint",
     "mkdocs",
+    "mojo",
+    "python",
     "sphinx",
     "tooltip"
   ],
-  "homepage": "https://github.com/rachfop/intelli-hint#readme",
+  "homepage": "https://rachfop.github.io/intelli-hint/",
   "bugs": {
     "url": "https://github.com/rachfop/intelli-hint/issues"
   },
