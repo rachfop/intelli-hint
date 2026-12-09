@@ -18,12 +18,12 @@ the attribute `config.name` resolves to `pathlib.PurePath.name`, because `Path`
 does not define `name` and intelli-hint follows its documented base class.
 
 intelli-hint works with Docusaurus, Astro and Blume, Sphinx, MkDocs, and any
-other static site generator. The site ships a `names.json`, which lists the
-symbols, and an `info.json`, which holds signatures and summaries. The browser
-fetches the `info.json` on the first hover. On Sphinx and MkDocs, the
-`intelli-hint` CLI writes both files from the built site. The
-[docs site](https://rachfop.github.io/intelli-hint/) has a setup page for each
-generator and a full explanation of how resolution and the hover cue work.
+other static site generator. `names.json` lists the documented symbols.
+`info.json` holds their signatures and summaries, and the browser fetches it on
+the first hover. On Sphinx and MkDocs, the `intelli-hint` CLI writes both files
+from the built site. Review the
+[docs site](https://rachfop.github.io/intelli-hint/) for each generator's setup
+page and a full explanation of resolution and the hover cue.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="media/hover-dark.png">
